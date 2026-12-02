@@ -42,10 +42,16 @@ class DemoEscrowService
             return;
         }
 
+        // Potong komisi platform 5%, sisanya dicairkan ke tenant
+        $platformFee = (int) round($payment->amount * 0.05);
+        $netAmount = $payment->amount - $platformFee;
+
         $payment->update([
-            'fund_status' => DemoFundStatus::PROCESSING,
+            'fund_status'        => DemoFundStatus::PROCESSING,
             'payout_destination' => $destination['provider'] . ' •••• ' . substr($destination['number'], -4),
-            'payout_due_at' => now()->addSeconds(3),
+            'payout_due_at'      => now()->addSeconds(3),
+            'platform_fee'       => $platformFee,
+            'net_amount'         => $netAmount,
         ]);
     }
 

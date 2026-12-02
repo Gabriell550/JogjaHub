@@ -53,6 +53,8 @@ class DemoEscrowTest extends TestCase
         $confirmed = $this->postJson("$customerPath/confirm-completion")->assertOk()
             ->assertJsonPath('data.payment.fund_status', 'processing')
             ->assertJsonPath('data.payment.payout_destination', 'BCA •••• 1234')
+            ->assertJsonPath('data.payment.platform_fee', 5000)
+            ->assertJsonPath('data.payment.net_amount', 95000)
             ->json('data.completed_at');
         $this->postJson("$customerPath/completion-issue", ['reason' => 'Terlambat'])->assertUnprocessable();
         $this->travel(5)->seconds();
@@ -135,6 +137,32 @@ class DemoEscrowTest extends TestCase
         $this->travel(5)->seconds();
         $this->postJson($retry)->assertOk()->assertJsonPath('data.payment.fund_status', 'simulated');
         $this->assertDatabaseCount('payments', 1);
+    }
+
+    public function test_auto_confirm_after_two_days_releases_escrow_with_platform_fee(): void
+    {
+        $this->freezeTime();
+        $service = Service::factory()->create(['price' => 100000]);
+        $customer = User::factory()->create(['role' => 'customer']);
+        $uuid = $this->checkout($customer, $service);
+
+        Sanctum::actingAs($service->tenant->user);
+        $this->saveDestination();
+        $this->postJson("/api/v1/tenant/bookings/$uuid/mark-fulfilled")->assertOk();
+
+        // Sebelum 2 hari belum otomatis konfirmasi
+        $this->travel(47)->hours();
+        $this->artisan('bookings:auto-confirm-completion')->assertSuccessful();
+        $this->getJson(self::EARNINGS)->assertJsonPath('data.0.status', 'awaiting_completion_confirmation');
+
+        // Lewat 2 hari otomatis konfirmasi + potong komisi 5% + mulai pencairan
+        $this->travel(2)->hours();
+        $this->artisan('bookings:auto-confirm-completion')->assertSuccessful();
+        $this->getJson(self::EARNINGS)
+            ->assertJsonPath('data.0.status', 'completed')
+            ->assertJsonPath('data.0.payment.fund_status', 'processing')
+            ->assertJsonPath('data.0.payment.platform_fee', 5000)
+            ->assertJsonPath('data.0.payment.net_amount', 95000);
     }
 
     private function checkout(User $customer, Service $service, bool $demoPickup = false): string

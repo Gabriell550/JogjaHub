@@ -66,17 +66,27 @@ class BookingResource extends JsonResource
             'review'   => new ReviewResource($this->whenLoaded('review')),
             'customer' => new UserResource($this->whenLoaded('customer')),
 
-            // payment: info pembayaran (amount, status, bukti transfer, expired_at)
+            // payment: info pembayaran (amount, status, bukti transfer, expired_at, demo escrow)
             'payment'  => $this->whenLoaded('payment', fn () => [
-                'amount'            => $this->payment?->amount,
-                'currency'          => $this->payment?->currency,
-                'status'            => $this->payment?->status,
+                'amount'                         => $this->payment?->amount,
+                'currency'                       => $this->payment?->currency,
+                'status'                         => $this->payment?->status,
                 // payment_proof_url: foto bukti transfer yang diupload customer (transfer manual)
-                'payment_proof_url' => $this->payment?->payment_proof_url
+                'payment_proof_url'              => $this->payment?->payment_proof_url
                     ? asset('storage/' . $this->payment->payment_proof_url)
                     : null,
-                'expires_at'        => $this->payment?->expires_at,
-                'paid_at'           => $this->payment?->paid_at,
+                'expires_at'                     => $this->payment?->expires_at,
+                'paid_at'                        => $this->payment?->paid_at,
+                // Field demo escrow
+                'fund_status'                    => $this->payment?->fund_status?->value,
+                'payout_destination'             => $this->payment?->payout_destination,
+                'payout_due_at'                  => $this->payment?->payout_due_at,
+                'payout_completed_at'            => $this->payment?->payout_completed_at,
+                'payout_waiting_for_destination' => $this->status === 'completed'
+                    && $this->payment?->fund_status === DemoFundStatus::HELD
+                    && !$this->hasOpenCompletionIssue(),
+                'platform_fee'                   => $this->payment?->platform_fee,
+                'net_amount'                     => $this->payment?->net_amount,
             ]),
         ];
     }

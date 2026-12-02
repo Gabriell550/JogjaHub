@@ -80,10 +80,14 @@ class BookingService
         }
 
         $demoMethod = $data['demo_payment_method'] ?? null;
-        $usesXendit = $demoMethod === null && config('booking.checkout') === 'xendit';
+        $isDemoEscrow = $demoMethod !== null;
+        $usesXendit = !$isDemoEscrow && config('booking.checkout') === 'xendit';
         unset($data['details']['whatsapp_number']);
-        if ($demoMethod !== null) {
+        if ($isDemoEscrow) {
             unset($data['details']['check_in_date'], $data['details']['check_out_date'], $data['details']['nights'], $data['details']['demo_pickup']);
+            if (!empty($data['demo_pickup'])) {
+                $data['details']['demo_pickup'] = true;
+            }
         } elseif (!$usesXendit) {
             $number = preg_replace('/\D/', '', $service->tenant->whatsapp_number ?? '');
             if (str_starts_with($number, '0')) {
@@ -119,7 +123,7 @@ class BookingService
         $expiresAt = now()->addMinutes(10);
 
         // ── Kunci slot + buat booking + buat payment dalam satu transaksi ────
-        $booking = DB::transaction(function () use ($customerId, $data, $requiresSlot, $service, $isMultiSlot, $expiresAt) {
+        $booking = DB::transaction(function () use ($customerId, $data, $requiresSlot, $service, $isMultiSlot, $expiresAt, $isDemoEscrow, $demoMethod) {
 
             if ($isMultiSlot) {
                 // ── Mode hotel: kunci semua slot dalam rentang check_in s.d. (check_out - 1 hari) ──
@@ -137,25 +141,43 @@ class BookingService
                 ? (int) $service->price * $nights
                 : (int) $service->price;
 
-            // Buat record payment — Xendit fields dikosongkan (transfer manual)
+            if ($isDemoEscrow) {
+                // Validasi nominal pembayaran demo harus cocok dengan harga layanan
+                if (isset($data['demo_expected_amount']) && (int) $data['demo_expected_amount'] !== $amount) {
+                    throw ValidationException::withMessages([
+                        'demo_expected_amount' => ['Jumlah pembayaran tidak sesuai dengan harga layanan.'],
+                    ]);
+                }
+
+                // Demo escrow: booking langsung confirmed & dana ditahan (held)
+                $booking->update(['status' => BookingStatus::CONFIRMED->value]);
+            }
+
+            // Buat record payment — demo escrow langsung paid + held; transfer manual pending
             Payment::create([
-                'booking_id' => $booking->id,
-                'amount'     => $amount,
-                'currency'   => 'IDR',
-                'status'     => 'pending',
-                'expires_at' => $expiresAt,
+                'booking_id'     => $booking->id,
+                'amount'         => $amount,
+                'currency'       => 'IDR',
+                'status'         => $isDemoEscrow ? 'paid' : 'pending',
+                'paid_at'        => $isDemoEscrow ? now() : null,
+                'fund_status'    => $isDemoEscrow ? DemoFundStatus::HELD->value : null,
+                'payment_method' => $isDemoEscrow ? $demoMethod : null,
+                'expires_at'     => $isDemoEscrow ? null : $expiresAt,
             ]);
 
             return $booking;
         });
 
-        // Jadwalkan release otomatis jika tidak ada konfirmasi bayar dalam 10 menit
-        ReleaseExpiredBookingJob::dispatch($booking->id)
-            ->delay($expiresAt);
+        // Jadwalkan release otomatis hanya untuk non-escrow (transfer manual)
+        if (!$isDemoEscrow) {
+            ReleaseExpiredBookingJob::dispatch($booking->id)
+                ->delay($expiresAt);
+        }
 
         return [
-            'booking'    => $booking->fresh(['service', 'slot', 'slots', 'payment']),
-            'expires_at' => $expiresAt,
+            'booking'     => $booking->fresh(['service', 'slot', 'slots', 'payment']),
+            'expires_at'  => $isDemoEscrow ? null : $expiresAt,
+            'payment_url' => null,
         ];
     }
 

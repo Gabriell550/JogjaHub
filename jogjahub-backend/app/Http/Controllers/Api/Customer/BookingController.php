@@ -31,14 +31,16 @@ class BookingController extends Controller
     public function store(StoreBookingRequest $request)
     {
         $result = $this->bookingService->createBooking($request->user()->id, $request->validated());
+        $isDemoEscrow = $result['booking']->payment?->fund_status !== null;
 
         return response()->json([
-            'success'    => true,
-            // Pesan diubah: tidak lagi ada URL pembayaran Xendit
-            // Customer perlu transfer manual lalu upload bukti
-            'message'    => 'Booking berhasil dibuat. Silakan transfer dan upload bukti pembayaran dalam 10 menit.',
-            'data'       => new BookingResource($result['booking']),
-            'expires_at' => $result['expires_at'],  // batas waktu upload bukti (ISO 8601)
+            'success'     => true,
+            'message'     => $isDemoEscrow
+                ? 'Booking berhasil dibuat. Pembayaran demo berhasil dan dana ditahan di escrow.'
+                : 'Booking berhasil dibuat. Silakan transfer dan upload bukti pembayaran dalam 10 menit.',
+            'data'        => new BookingResource($result['booking']),
+            'expires_at'  => $result['expires_at'],
+            'payment_url' => $result['payment_url'] ?? null,
         ], 201);
     }
 

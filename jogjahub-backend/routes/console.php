@@ -2,6 +2,7 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 use App\Models\Booking;
 use App\Enums\BookingStatus;
@@ -27,3 +28,27 @@ Artisan::command('bookings:advance-demo-payouts', function () {
 })->purpose('Advance eligible demo payouts');
 
 Schedule::command('bookings:advance-demo-payouts')->everyMinute();
+
+Artisan::command('bookings:auto-confirm-completion', function () {
+    $escrow = app(DemoEscrowService::class);
+    $cutoff = now()->subDays(2);
+
+    // Otomatis konfirmasi pesanan yang sudah ditandai selesai > 2 hari tanpa komplain terbuka
+    Booking::where('status', BookingStatus::AWAITING_COMPLETION->value)
+        ->where('fulfilled_at', '<=', $cutoff)
+        ->where(fn ($query) => $query->whereNull('issue_reported_at')->orWhereNotNull('issue_resolved_at'))
+        ->eachById(function (Booking $booking) use ($escrow) {
+            DB::transaction(function () use ($booking, $escrow) {
+                $locked = Booking::query()->lockForUpdate()->find($booking->id);
+                if (!$locked || $locked->status !== BookingStatus::AWAITING_COMPLETION->value || $locked->hasOpenCompletionIssue()) {
+                    return;
+                }
+                $locked->status = BookingStatus::COMPLETED->value;
+                $locked->completed_at = now();
+                $locked->save();
+                $escrow->advance($locked);
+            }, 3);
+        });
+})->purpose('Auto-confirm bookings awaiting completion for more than 2 days');
+
+Schedule::command('bookings:auto-confirm-completion')->hourly();
