@@ -119,7 +119,8 @@ function ServiceDetail({ route, navigation }: Props) {
         <>
           <ScrollView ref={scroll} contentContainerStyle={styles.content}>
             <View style={styles.hero}>
-              <CustomerPhoto urls={selectedPhoto ? [photos[selectedPhoto], ...fallback.filter(uri => uri !== photos[selectedPhoto])] : fallback} style={styles.heroPhoto} />
+              <CustomerPhoto urls={selectedPhoto ? [photos[selectedPhoto], ...fallback.filter(uri => uri !== photos[selectedPhoto])] : fallback} fallbackCategory={service.subcategory?.name} style={styles.heroPhoto} />
+              {photos.length > 0 && <View pointerEvents="none" style={styles.photoCount}><Ionicons name="camera-outline" size={14} color="white" /><Text style={styles.photoCountText}>{selectedPhoto + 1}/{photos.length} foto</Text></View>}
               {photos.length > 1 && (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbnails}>
                   {photos.map((uri, index) => (
@@ -131,9 +132,9 @@ function ServiceDetail({ route, navigation }: Props) {
                   ))}
                 </ScrollView>
               )}
+              {!!service.subcategory?.name && <View style={styles.categoryPill}><Text style={styles.categoryText}>{service.subcategory.name}</Text></View>}
               <Text accessibilityRole="header" style={styles.title}>{service.name}</Text>
               <View style={styles.meta}>
-                {!!service.subcategory?.name && <Text style={styles.body}>{service.subcategory.name}</Text>}
                 <TouchableOpacity accessibilityRole="link" style={styles.vendorLink} onPress={() => navigation.navigate('VendorDetail', {
                   tenantUuid: service.tenant.uuid,
                   businessName: service.tenant.business_name,
@@ -141,10 +142,15 @@ function ServiceDetail({ route, navigation }: Props) {
                   <Text style={styles.link}>{service.tenant.business_name}</Text>
                 </TouchableOpacity>
               </View>
-              <View style={styles.priceCard}>
-                <Text style={styles.body}>Harga</Text>
-                <Text style={styles.price}>Rp{Number(service.price).toLocaleString('id-ID')} <Text style={styles.body}>{service.price_type === 'per_night' ? 'per malam' : 'per sesi'}</Text></Text>
-              </View>
+            </View>
+            <View style={styles.summaryRow}>
+              <View style={styles.ratingCard}><Ionicons name="star" size={17} color={colors.primaryContainer} /><Text style={styles.ratingValue}>{service.reviews_avg_rating != null ? Number(service.reviews_avg_rating).toLocaleString('id-ID', { maximumFractionDigits: 1 }) : 'Baru'}</Text><Text style={styles.bodySm}>{reviewsCount ? `(${reviewsCount} ulasan)` : 'Belum ada ulasan'}</Text></View>
+              {service.bookings_count != null && service.bookings_count > 0 && <View style={styles.ratingCard}><Ionicons name="checkmark-circle" size={17} color={colors.tertiary} /><Text style={styles.bodySm}>{service.bookings_count.toLocaleString('id-ID')} dipesan</Text></View>}
+            </View>
+            <View style={[styles.section, styles.aboutCard]}>
+              <Text accessibilityRole="header" style={styles.heading}>Tentang layanan</Text>
+              <Text style={styles.body}>{service.description?.trim() || 'Informasi layanan belum tersedia.'}</Text>
+              <View style={styles.priceCard}><Text style={styles.bodySm}>Harga mulai</Text><Text style={styles.price}>Rp{Number(service.price).toLocaleString('id-ID')} <Text style={styles.bodySm}>{service.price_type === 'per_night' ? 'per malam' : 'per sesi'}</Text></Text></View>
             </View>
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
@@ -181,27 +187,36 @@ const styles = StyleSheet.create({
   header: { backgroundColor: colors.primaryFixed, paddingHorizontal: 20, paddingVertical: 8 },
   back: { minHeight: 48, minWidth: 48, alignSelf: 'flex-start', alignItems: 'center', justifyContent: 'center' },
   state: { flex: 1, padding: 20, justifyContent: 'center', alignItems: 'center', gap: 8 },
-  content: { gap: 24, paddingBottom: 16 },
-  hero: { backgroundColor: colors.primaryFixed, gap: 8, paddingHorizontal: 20, paddingBottom: 16, borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl },
+  content: { gap: 18, paddingBottom: 16 },
+  hero: { backgroundColor: customerColors.canvas, gap: 10, paddingHorizontal: 18, paddingBottom: 6 },
   title: { ...typography.headlineLg, fontSize: 24, color: colors.navy },
   meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12 },
   vendorLink: { minHeight: 48, justifyContent: 'center', flexShrink: 1 },
   link: { ...typography.labelLg, color: colors.primary, textDecorationLine: 'underline' },
-  heroPhoto: { aspectRatio: 4 / 3, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.primaryFixed },
+  heroPhoto: { aspectRatio: 1.2, maxHeight: 360, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.primaryFixed },
+  photoCount: { position: 'absolute', right: 28, top: 14, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#121C2ACC', paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.full },
+  photoCountText: { ...typography.labelSm, color: 'white' },
+  categoryPill: { alignSelf: 'flex-start', backgroundColor: colors.tertiaryFixed, borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 6 },
+  categoryText: { ...typography.labelSm, color: colors.onTertiaryFixedVariant },
   image: { width: '100%', height: '100%' },
   priceCard: { alignSelf: 'flex-start', maxWidth: '100%', padding: 12,
     gap: 4, borderWidth: 1, borderColor: customerColors.border, borderRadius: radius.lg, backgroundColor: colors.surfaceContainerLowest },
   price: { ...typography.titleMd, color: colors.primary },
   body: { ...typography.bodyMd, color: colors.onSurfaceVariant },
-  section: { paddingHorizontal: 20, gap: 8 },
+  section: { paddingHorizontal: 18, gap: 8 },
+  summaryRow: { paddingHorizontal: 18, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  ratingCard: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  ratingValue: { ...typography.labelLg, color: colors.onSurface },
+  bodySm: { ...typography.bodySm, color: colors.onSurfaceVariant },
+  aboutCard: { marginHorizontal: 18, padding: 16, borderRadius: radius.lg, backgroundColor: colors.surfaceContainerLowest, elevation: 1 },
   sectionHeader: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
   heading: { ...typography.titleMd, color: colors.navy },
   rating: { ...typography.bodySm, color: colors.primary },
   thumbnails: { gap: 8 },
   thumbnail: { width: 72, height: 60, borderWidth: 2, borderColor: customerColors.border, borderRadius: radius.md, overflow: 'hidden' },
   selected: { borderColor: colors.primary },
-  footer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, borderTopWidth: 1, borderTopColor: customerColors.border, backgroundColor: colors.surfaceContainerLowest },
-  chat: { minHeight: 48, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
-  book: { flexGrow: 1, minHeight: 48, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', padding: 12, backgroundColor: colors.primaryContainer },
+  footer: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 8, borderTopWidth: 1, borderTopColor: customerColors.border, backgroundColor: colors.surfaceContainerLowest },
+  chat: { width: 48, height: 48, borderRadius: radius.md, backgroundColor: colors.secondaryContainer, alignItems: 'center', justifyContent: 'center' },
+  book: { flexGrow: 1, minHeight: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', padding: 12, backgroundColor: colors.primaryContainer },
   bookText: { ...typography.labelLg, color: colors.onPrimaryFixed },
 });

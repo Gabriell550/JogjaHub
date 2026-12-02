@@ -18,7 +18,7 @@ export default function VendorCard({ vendor, onPressCard, fullWidth = false, exp
     <TouchableOpacity style={[styles.card, fullWidth && styles.fullWidth]} onPress={onPressCard} disabled={!onPressCard}
       accessibilityRole="button" accessibilityHint="Buka detail layanan">
       <View>
-        <CustomerPhoto urls={vendor.imageUrls} style={[styles.image, explore && styles.exploreImage]} />
+        <CustomerPhoto urls={vendor.imageUrls} fallbackCategory={vendor.category} style={[styles.image, explore && styles.exploreImage]} />
         {explore && vendor.rating != null && <View style={styles.rating}>
           <Ionicons name="star" size={14} color={customerColors.primary} />
           <Text style={styles.ratingText}>{vendor.rating.toFixed(1)}</Text>
