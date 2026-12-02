@@ -209,7 +209,16 @@ export default function HomeScreen({ navigation }: Props) {
 
         <View>
           <Text accessibilityRole="header" style={[styles.sectionTitle, styles.sectionInset]}>Layanan JogjaHub</Text>
-          <CategoryGrid categories={categories} onSelectCategory={(categoryId, title) => stack?.navigate('Catalog', { categoryId, title })} />
+          <CategoryGrid
+            categories={categories}
+            onSelectCategory={(categoryId, title) => {
+              if (title.trim().toLowerCase().includes('beauty')) {
+                stack?.navigate('BeautyStyle', { categoryId, title });
+              } else {
+                stack?.navigate('Catalog', { categoryId, title });
+              }
+            }}
+          />
           {categoryError && <Text accessibilityRole="button" style={[styles.accent, styles.sectionInset]}
             onPress={() => setCategoryAttempt(value => value + 1)}>Kategori gagal dimuat. Coba lagi.</Text>}
         </View>

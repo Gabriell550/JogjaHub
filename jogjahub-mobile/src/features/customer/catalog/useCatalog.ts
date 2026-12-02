@@ -10,6 +10,7 @@ export interface PublicService {
   is_accommodation?: boolean;
   photos?: CustomerPhotoData[];
   description?: string | null;
+  bookings_count?: number;
   reviews_avg_rating?: number | string | null;
   reviews_count?: number;
   subcategory?: { name: string; requires_time_slot: boolean };
@@ -32,6 +33,9 @@ export interface CatalogCard {
   priceFrom: number;
   perNight: boolean;
   rating?: number;
+  description?: string;
+  bookingsCount?: number;
+  photoCount?: number;
 }
 
 export type CatalogSort = 'popular' | 'rating' | 'nearby';
@@ -90,6 +94,9 @@ export function useCatalog(categoryId?: number, query = '', hotelsOnly = false, 
           priceFrom: Number(service.price),
           perNight: service.price_type === 'per_night',
           rating: service.reviews_avg_rating == null ? undefined : Number(service.reviews_avg_rating),
+          description: service.description?.trim() || undefined,
+          bookingsCount: service.bookings_count,
+          photoCount: service.photos?.length ?? 0,
         }));
         setCards(previous => Array.from(new Map((requestedPage === 1 ? next : [...previous, ...next]).map(card => [card.id, card])).values()));
         setLastPage(response.meta?.last_page ?? (Array.isArray(result) ? undefined : result.last_page) ?? 1);
