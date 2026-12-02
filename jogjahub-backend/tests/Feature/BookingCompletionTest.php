@@ -83,7 +83,7 @@ class BookingCompletionTest extends TestCase
         $this->assertSame('awaiting_completion_confirmation', $old->fresh()->status);
     }
 
-    public function test_tenant_cannot_mark_a_future_slot_or_hotel_stay_complete(): void
+    public function test_early_fulfillment_for_slots_and_hotel_stays_is_available_only_for_demo_orders(): void
     {
         $tenant = TenantProfile::factory()->create();
         $service = Service::factory()->for($tenant, 'tenant')->create();
@@ -93,7 +93,17 @@ class BookingCompletionTest extends TestCase
         $hotel = Booking::factory()->for($service)->create(['status' => 'confirmed', 'details' => ['check_out_date' => $future]]);
         Sanctum::actingAs($tenant->user);
         foreach ([$single, $hotel] as $booking) {
-            $this->postJson("/api/v1/tenant/bookings/{$booking->uuid}/mark-fulfilled")->assertUnprocessable();
+            $path = "/api/v1/tenant/bookings/{$booking->uuid}";
+            $this->getJson($path)->assertOk()->assertJsonPath('data.can_mark_fulfilled', false);
+            $this->postJson("$path/mark-fulfilled")->assertUnprocessable();
+
+            $booking->forceFill(['demo_checkout_key' => $booking->uuid])->save();
+            $this->getJson($path)->assertOk()->assertJsonPath('data.can_mark_fulfilled', true);
+            $this->getJson('/api/v1/tenant/bookings')->assertOk()->assertJsonFragment([
+                'uuid' => $booking->uuid, 'can_mark_fulfilled' => true,
+            ]);
+            $this->postJson("$path/mark-fulfilled")->assertOk()
+                ->assertJsonPath('data.status', 'awaiting_completion_confirmation');
         }
     }
 }

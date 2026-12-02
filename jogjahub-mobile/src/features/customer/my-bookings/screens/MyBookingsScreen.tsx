@@ -17,14 +17,16 @@ import {
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { apiErrorMessage } from '../../../../api/apiErrorMessage';
-import { bookingLabel, paidReceipt, paymentLabel, bookingStatusLabel, type BookingRecord } from '../../../../types/bookingRecord';
+import { bookingLabel, paidReceipt, paymentLabel, fundStatusLabel, bookingStatusLabel, type BookingRecord } from '../../../../types/bookingRecord';
 import Toast from 'react-native-toast-message';
 import { bookingApi } from '../../../../api/bookingApi';
 import OrderDetailsModal from '../components/OrderDetailsModal';
+import ReceiptDecision from '../components/ReceiptDecision';
 
 type CustomerBookingStatus = BookingRecord['status'];
 
 interface CustomerBookingItem {
+  record: BookingRecord;
   id: string;
   order_code: string;
   time_ago: string;
@@ -64,9 +66,12 @@ export default function MyBookingsScreen() {
   const loadSequence = useRef(0);
   const paymentInProgress = useRef<string | undefined>(undefined);
 
-  const loadBookings = useCallback(async () => {
+  const fetching = useRef(false);
+  const loadBookings = useCallback(async (silent = false) => {
+    if (silent && fetching.current) return;
     const request = ++loadSequence.current;
-    setIsLoading(true);
+    fetching.current = true;
+    if (!silent) setIsLoading(true);
     try {
       const records = await bookingApi.listAllBookings('customer');
       if (request !== loadSequence.current) return;
@@ -77,6 +82,7 @@ export default function MyBookingsScreen() {
         navigation.navigate('PaymentSuccess', receipt);
       }
       setBookings(records.map((booking: BookingRecord) => ({
+        record: booking,
         id: booking.uuid,
         order_code: bookingLabel(booking),
         time_ago: booking.created_at ? new Date(booking.created_at).toLocaleDateString('id-ID') : '',
@@ -97,9 +103,9 @@ export default function MyBookingsScreen() {
         hasIssue: !!booking.issue_reported_at && !booking.issue_resolved_at,
       })));
     } catch (error) {
-      if (request === loadSequence.current) Toast.show({ type: 'error', text1: apiErrorMessage(error, 'Gagal memuat pesanan. Tarik untuk memuat ulang.') });
+      if (!silent && request === loadSequence.current) Toast.show({ type: 'error', text1: apiErrorMessage(error, 'Gagal memuat pesanan. Tarik untuk memuat ulang.') });
     } finally {
-      if (request === loadSequence.current) setIsLoading(false);
+      if (request === loadSequence.current) { fetching.current = false; setIsLoading(false); }
     }
   }, [navigation]);
 
@@ -112,6 +118,23 @@ export default function MyBookingsScreen() {
       return () => { loadSequence.current++; subscription.remove(); };
     }, [loadBookings])
   );
+
+  const awaitingStore = bookings.some(item => item.status === 'confirmed');
+  useFocusEffect(useCallback(() => {
+    if (!awaitingStore) return;
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') void loadBookings(true);
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [awaitingStore, loadBookings]));
+
+  function updateDecision(record: BookingRecord) {
+    setBookings(previous => previous.map(item => item.id !== record.uuid ? item : {
+      ...item, record, status: record.status, payment_status: paymentLabel(record),
+      hasIssue: !!record.issue_reported_at && !record.issue_resolved_at,
+    }));
+    void loadBookings();
+  }
 
   const handleCancelBooking = (booking: CustomerBookingItem) => {
     Alert.alert(
@@ -269,6 +292,10 @@ export default function MyBookingsScreen() {
           </View>
         )}
 
+        {!!item.record.completion_issue && <Text>Alasan yang dilaporkan: {item.record.completion_issue}</Text>}
+        {!!item.record.payment?.fund_status && <Text>Dana demo · {fundStatusLabel[item.record.payment.fund_status]}</Text>}
+        {item.status === 'confirmed' && <Text>Menunggu toko menandai pesanan selesai atau siap diambil.</Text>}
+        <ReceiptDecision booking={item.record} onUpdated={updateDecision} />
         {(item.status === 'confirmed' || item.status === 'awaiting_completion_confirmation' || item.status === 'completed') && (
           <View style={styles.actionsRow}>
             <TouchableOpacity

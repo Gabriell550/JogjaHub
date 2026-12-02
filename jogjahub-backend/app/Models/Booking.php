@@ -53,6 +53,10 @@ class Booking extends Model
 
     public function canMarkFulfilled(): bool
     {
+        if ($this->demo_checkout_key !== null) {
+            return true;
+        }
+
         $timezone = 'Asia/Jakarta';
         $checkout = $this->details['check_out_date'] ?? null;
         if ($checkout) {

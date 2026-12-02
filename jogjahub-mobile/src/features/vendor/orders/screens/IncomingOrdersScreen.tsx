@@ -42,6 +42,8 @@ interface OrderItem {
   package_type: string;
   status: BookingStatus;
   hasIssue: boolean;
+  canMarkFulfilled: boolean;
+  pickup: boolean;
   custom_note?: string;
   estimate_arrival?: string;
 }
@@ -87,6 +89,8 @@ export default function IncomingOrdersScreen() {
         package_type: booking.nights ? booking.nights + ' malam' : '',
         status: booking.status,
         hasIssue: !!booking.issue_reported_at && !booking.issue_resolved_at,
+        canMarkFulfilled: !!booking.can_mark_fulfilled,
+        pickup: !!booking.demo_pickup,
       })));
     } catch (error) {
       Toast.show({ type: 'error', text1: apiErrorMessage(error, 'Gagal memuat pesanan. Tarik untuk memuat ulang.') });
@@ -101,13 +105,16 @@ export default function IncomingOrdersScreen() {
     }, [load, orderRevision])
   );
 
-  const handleUpdateStatus = async (item: OrderItem, newStatus: 'confirmed' | 'cancelled') => {
+  const handleUpdateStatus = async (item: OrderItem, newStatus: 'confirmed' | 'cancelled' | 'fulfilled') => {
     if (updatingId) return;
     setUpdatingId(item.id);
     try {
-      await bookingApi.updateBookingStatus(item.uuid, newStatus);
-      setOrders(previous => previous.map(order => order.id === item.id ? { ...order, status: newStatus } : order));
-      Toast.show({ type: 'success', text1: 'Pesanan diperbarui' });
+      const { data } = newStatus === 'fulfilled'
+        ? await bookingApi.markFulfilled(item.uuid)
+        : await bookingApi.updateBookingStatus(item.uuid, newStatus);
+      setOrders(previous => previous.map(order => order.id === item.id ? { ...order, status: data.data.status } : order));
+      Toast.show({ type: 'success', text1: newStatus === 'fulfilled' ? 'Menunggu konfirmasi pelanggan' : 'Pesanan diperbarui' });
+      await load();
     } catch (error) {
       Alert.alert('Gagal memperbarui pesanan', apiErrorMessage(error, 'Coba lagi nanti.'));
     } finally {
@@ -255,6 +262,14 @@ export default function IncomingOrdersScreen() {
           </View>
         )}
 
+        {item.status === 'confirmed' && item.canMarkFulfilled && (
+          <TouchableOpacity accessibilityRole="button" style={styles.acceptButton} disabled={updatingId !== null}
+            onPress={() => Alert.alert(item.pickup ? 'Pesanan siap diambil?' : 'Pesanan sudah selesai?',
+              'Pelanggan akan diminta mengonfirmasi penerimaan pesanan.',
+              [{ text: 'Batal', style: 'cancel' }, { text: 'Konfirmasi', onPress: () => void handleUpdateStatus(item, 'fulfilled') }])}>
+            <Text style={styles.acceptButtonText}>{isUpdating ? 'Memproses…' : item.pickup ? 'Siap diambil' : 'Tandai selesai'}</Text>
+          </TouchableOpacity>
+        )}
         {(item.status === 'confirmed' || item.status === 'awaiting_completion_confirmation' || item.status === 'completed') && (
           <View style={styles.actionsRow}>
             <TouchableOpacity
