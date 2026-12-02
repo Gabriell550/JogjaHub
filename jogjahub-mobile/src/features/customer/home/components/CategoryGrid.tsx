@@ -5,6 +5,7 @@ import { customerColors } from '../../../../constants/theme/customer';
 import { Ionicons } from '@expo/vector-icons';
 
 interface CategoryGridProps {
+  selectedId?: number;
   categories: { id: number; name: string }[];
   onSelectCategory: (id: number, name: string) => void;
 }
@@ -16,7 +17,7 @@ const categoryIcons: Record<string, keyof typeof Ionicons.glyphMap> = {
   dokumentasi: 'camera-outline',
 };
 
-export default function CategoryGrid({ categories, onSelectCategory }: CategoryGridProps) {
+export default function CategoryGrid({ categories, selectedId, onSelectCategory }: CategoryGridProps) {
   if (!categories.length) return null;
 
   return (
@@ -24,7 +25,8 @@ export default function CategoryGrid({ categories, onSelectCategory }: CategoryG
       {categories.map((cat) => (
         <TouchableOpacity
           key={cat.id}
-          style={styles.item}
+          style={[styles.item, selectedId === cat.id && styles.selected]}
+          accessibilityState={selectedId === undefined ? undefined : { selected: selectedId === cat.id }}
           onPress={() => onSelectCategory(cat.id, cat.name)}
           accessibilityRole="button"
           activeOpacity={0.7}
@@ -53,6 +55,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg, borderWidth: 1, borderColor: customerColors.border,
     backgroundColor: colors.surfaceContainerLowest,
   },
+  selected: { borderColor: colors.primary, backgroundColor: colors.primaryFixed },
   iconCircle: {
     width: 42, height: 42, borderRadius: radius.md, backgroundColor: colors.primaryFixed,
     alignItems: 'center', justifyContent: 'center',
