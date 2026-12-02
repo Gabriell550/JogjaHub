@@ -17,14 +17,17 @@ import {
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { apiErrorMessage } from '../../../../api/apiErrorMessage';
-import { bookingLabel, paymentLabel, bookingStatusLabel, type BookingRecord } from '../../../../types/bookingRecord';
+import { bookingLabel, paidReceipt, paymentLabel, fundStatusLabel, bookingStatusLabel, type BookingRecord } from '../../../../types/bookingRecord';
 import Toast from 'react-native-toast-message';
 import { bookingApi } from '../../../../api/bookingApi';
 import OrderDetailsModal from '../components/OrderDetailsModal';
+import ReceiptDecision from '../components/ReceiptDecision';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 
 type CustomerBookingStatus = BookingRecord['status'];
 
 interface CustomerBookingItem {
+  record: BookingRecord;
   id: string;
   order_code: string;
   time_ago: string;
@@ -58,18 +61,30 @@ export default function MyBookingsScreen() {
   const navigation = useNavigation<any>();
   const [bookings, setBookings] = useState<CustomerBookingItem[]>([]);
   const [activeFilter, setActiveFilter] = useState('all');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [selectedBookingForDetail, setSelectedBookingForDetail] = useState<CustomerBookingItem | null>(null);
 
   const loadSequence = useRef(0);
+  const paymentInProgress = useRef<string | undefined>(undefined);
 
-  const loadBookings = useCallback(async () => {
+  const fetching = useRef(false);
+  const loadBookings = useCallback(async (silent = false, isRefresh = false) => {
+    if (silent && fetching.current) return;
     const request = ++loadSequence.current;
-    setIsLoading(true);
+    fetching.current = true;
+    if (!silent) isRefresh ? setRefreshing(true) : setIsLoading(true);
     try {
       const records = await bookingApi.listAllBookings('customer');
       if (request !== loadSequence.current) return;
+      const returningBooking = records.find(record => record.uuid === paymentInProgress.current);
+      const receipt = returningBooking && paidReceipt(returningBooking);
+      if (receipt) {
+        paymentInProgress.current = undefined;
+        navigation.navigate('PaymentSuccess', receipt);
+      }
       setBookings(records.map((booking: BookingRecord) => ({
+        record: booking,
         id: booking.uuid,
         order_code: bookingLabel(booking),
         time_ago: booking.created_at ? new Date(booking.created_at).toLocaleDateString('id-ID') : '',
@@ -90,11 +105,11 @@ export default function MyBookingsScreen() {
         hasIssue: !!booking.issue_reported_at && !booking.issue_resolved_at,
       })));
     } catch (error) {
-      if (request === loadSequence.current) Toast.show({ type: 'error', text1: apiErrorMessage(error, 'Gagal memuat pesanan. Tarik untuk memuat ulang.') });
+      if (!silent && request === loadSequence.current) Toast.show({ type: 'error', text1: apiErrorMessage(error, 'Gagal memuat pesanan. Tarik untuk memuat ulang.') });
     } finally {
-      if (request === loadSequence.current) setIsLoading(false);
+      if (request === loadSequence.current) { fetching.current = false; isRefresh ? setRefreshing(false) : setIsLoading(false); }
     }
-  }, []);
+  }, [navigation]);
 
   useFocusEffect(
     useCallback(() => {
@@ -102,9 +117,26 @@ export default function MyBookingsScreen() {
       const subscription = AppState.addEventListener('change', state => {
         if (state === 'active') void loadBookings();
       });
-      return () => subscription.remove();
+      return () => { loadSequence.current++; subscription.remove(); };
     }, [loadBookings])
   );
+
+  const awaitingStore = bookings.some(item => item.status === 'confirmed');
+  useFocusEffect(useCallback(() => {
+    if (!awaitingStore) return;
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') void loadBookings(true);
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [awaitingStore, loadBookings]));
+
+  function updateDecision(record: BookingRecord) {
+    setBookings(previous => previous.map(item => item.id !== record.uuid ? item : {
+      ...item, record, status: record.status, payment_status: paymentLabel(record),
+      hasIssue: !!record.issue_reported_at && !record.issue_resolved_at,
+    }));
+    void loadBookings();
+  }
 
   const handleCancelBooking = (booking: CustomerBookingItem) => {
     Alert.alert(
@@ -247,7 +279,13 @@ export default function MyBookingsScreen() {
 
             {(item.whatsapp_url || item.payment_url) && <TouchableOpacity
               style={styles.acceptButton}
-              onPress={() => Linking.openURL((item.whatsapp_url || item.payment_url)!).catch(() => Alert.alert('Tautan pembayaran gagal dibuka'))}
+              onPress={() => {
+                paymentInProgress.current = item.id;
+                Linking.openURL((item.whatsapp_url || item.payment_url)!).catch(() => {
+                  if (paymentInProgress.current === item.id) paymentInProgress.current = undefined;
+                  Alert.alert('Tautan pembayaran gagal dibuka');
+                });
+              }}
               activeOpacity={0.88}
             >
               <Ionicons name="card-outline" size={18} color="#FFFFFF" />
@@ -256,6 +294,10 @@ export default function MyBookingsScreen() {
           </View>
         )}
 
+        {!!item.record.completion_issue && <Text>Alasan yang dilaporkan: {item.record.completion_issue}</Text>}
+        {!!item.record.payment?.fund_status && <Text>Dana demo · {fundStatusLabel[item.record.payment.fund_status]}</Text>}
+        {item.status === 'confirmed' && <Text>Menunggu toko menandai pesanan selesai atau siap diambil.</Text>}
+        <ReceiptDecision booking={item.record} onUpdated={updateDecision} />
         {(item.status === 'confirmed' || item.status === 'awaiting_completion_confirmation' || item.status === 'completed') && (
           <View style={styles.actionsRow}>
             <TouchableOpacity
@@ -298,7 +340,7 @@ export default function MyBookingsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl refreshing={isLoading} onRefresh={loadBookings} tintColor="#FF6B00" />
+          <RefreshControl refreshing={refreshing} onRefresh={() => void loadBookings(false, true)} tintColor="#FF6B00" />
         }
       >
         {/* Dark Navy Hero Card */}
@@ -404,13 +446,17 @@ export default function MyBookingsScreen() {
           scrollEnabled={false}
           contentContainerStyle={styles.ordersListContainer}
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Ionicons name="file-tray-outline" size={48} color="#94A3B8" />
-              <Text style={styles.emptyTitle}>Belum ada pesanan</Text>
-              <Text style={styles.emptySubtitle}>
-                Pesanan yang Anda buat akan muncul di sini.
-              </Text>
-            </View>
+            isLoading ? (
+              <CapybaraLoader label="Memuat pesanan kamu..." />
+            ) : (
+              <View style={styles.emptyContainer}>
+                <Ionicons name="file-tray-outline" size={48} color="#94A3B8" />
+                <Text style={styles.emptyTitle}>Belum ada pesanan</Text>
+                <Text style={styles.emptySubtitle}>
+                  Pesanan yang Anda buat akan muncul di sini.
+                </Text>
+              </View>
+            )
           }
         />
       </ScrollView>

@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   Modal,
@@ -13,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import Toast from 'react-native-toast-message';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import {
   CalendarDays,
   Check,
@@ -614,7 +614,7 @@ export default function ManageCalendarScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>LAYANAN DIPILIH</Text>
           {serviceLoading ? (
-            <View style={styles.loadingRow}><ActivityIndicator color={colors.primary} /><Text style={styles.helperText}>Memuat layanan...</Text></View>
+            <CapybaraLoader size="sm" label="Memuat layanan..." />
           ) : serviceError ? (
             <View style={styles.errorBox}>
               <Text style={styles.errorText}>{serviceError}</Text>
@@ -818,7 +818,7 @@ export default function ManageCalendarScreen() {
                 )}
               </View>
               {slotLoading ? (
-                <View style={styles.loadingRow}><ActivityIndicator color={colors.primary} /><Text style={styles.helperText}>Memuat slot...</Text></View>
+                <CapybaraLoader size="sm" label="Memuat slot..." />
               ) : slotError ? (
                 <View style={styles.errorBox}>
                   <Text style={styles.errorText}>{slotError}</Text>
@@ -892,7 +892,7 @@ export default function ManageCalendarScreen() {
                 )}
               </View>
               {bookingLoading ? (
-                <View style={styles.loadingRow}><ActivityIndicator color={colors.primary} /><Text style={styles.helperText}>Memuat booking...</Text></View>
+                <CapybaraLoader size="sm" label="Memuat booking..." />
               ) : bookingError ? (
                 <View style={styles.errorBox}>
                   <Text style={styles.errorText}>{bookingError}</Text>

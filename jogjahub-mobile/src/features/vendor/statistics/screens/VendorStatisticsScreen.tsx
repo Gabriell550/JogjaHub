@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { ChevronLeft } from 'lucide-react-native';
 import { colors, typography, spacing } from '../../../../constants/theme';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import { TenantStatisticsCards } from '../components/TenantStatisticsCards';
 import { useTenantBookings } from '../../dashboard/useTenantBookings';
 
@@ -24,7 +25,7 @@ export default function VendorStatisticsScreen() {
       </View>
 
       {error && <Text onPress={reload}>Statistik gagal dimuat. Coba lagi.</Text>}
-      {!records && !error && <Text>Memuat statistik...</Text>}
+      {!records && !error && <CapybaraLoader label="Memuat statistik..." />}
       {records?.length === 0 && <Text>Belum ada transaksi untuk dihitung.</Text>}
       <TenantStatisticsCards records={records} initialPeriod="week" active={active} />
     </ScrollView>

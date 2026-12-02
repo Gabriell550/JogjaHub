@@ -67,6 +67,20 @@ class BookingTest extends TestCase
             ->assertJsonPath('data.0.uuid', $response->json('data.uuid'));
     }
 
+    public function test_opening_order_detail_records_first_tenant_view(): void
+    {
+        $tenant = TenantProfile::factory()->approved()->create();
+        $service = Service::factory()->create(['tenant_id' => $tenant->id]);
+        $order = Booking::factory()->pending()->create(['service_id' => $service->id]);
+        $list = '/api/v1/tenant/bookings';
+        $this->actingAs($tenant->user)->getJson($list)->assertOk()->assertJsonPath('data.0.tenant_viewed_at', null);
+        $viewed = $this->getJson("$list/$order->uuid")->assertOk()->json('data.tenant_viewed_at');
+        $this->assertNotNull($viewed);
+        $this->travel(2)->minutes();
+        $this->getJson("$list/$order->uuid")->assertOk()->assertJsonPath('data.tenant_viewed_at', $viewed);
+        $this->getJson($list)->assertOk()->assertJsonPath('data.0.tenant_viewed_at', $viewed);
+    }
+
     public function test_customer_bisa_buat_booking()
     {
         $customer = User::factory()->customer()->create();

@@ -1,4 +1,5 @@
-import React, { useCallback, useState } from 'react';
+import { TenantOrderRevision } from '../../orders/TenantOrderRevision';
+import React, { useContext, useRef, useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -17,6 +18,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { bookingApi } from '../../../../api/bookingApi';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import Toast from 'react-native-toast-message';
 import { apiErrorMessage } from '../../../../api/apiErrorMessage';
 import { bookingLabel, paymentLabel, bookingStatusLabel, type BookingRecord } from '../../../../types/bookingRecord';
@@ -41,6 +43,8 @@ interface OrderItem {
   package_type: string;
   status: BookingStatus;
   hasIssue: boolean;
+  canMarkFulfilled: boolean;
+  pickup: boolean;
   custom_note?: string;
   estimate_arrival?: string;
 }
@@ -55,21 +59,26 @@ const FILTERS = [
 ];
 
 export default function IncomingOrdersScreen() {
+  const orderRevision = useContext(TenantOrderRevision);
+  const loadSequence = useRef(0);
   const navigation = useNavigation<NativeStackNavigationProp<VendorOrdersStackParamList>>();
   const [orders, setOrders] = useState<OrderItem[]>([]);
   const [activeFilter, setActiveFilter] = useState<string>('all');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
+  const load = useCallback(async (isRefresh = false) => {
+    const sequence = ++loadSequence.current;
+    isRefresh ? setRefreshing(true) : setIsLoading(true);
     try {
       const records = await bookingApi.listAllBookings('tenant');
+      if (sequence !== loadSequence.current) return;
       setOrders(records.map(booking => ({
         id: String(booking.id),
         uuid: booking.uuid,
         order_code: bookingLabel(booking),
-        time_ago: booking.created_at ? new Date(booking.created_at).toLocaleDateString('id-ID') : '',
+        time_ago: booking.created_at ? new Date(booking.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WIB' : '',
         customer_name: booking.customer?.name ?? 'Pelanggan',
         customer_university: '',
         customer_avatar: booking.customer?.avatar_url ?? '',
@@ -82,27 +91,32 @@ export default function IncomingOrdersScreen() {
         package_type: booking.nights ? booking.nights + ' malam' : '',
         status: booking.status,
         hasIssue: !!booking.issue_reported_at && !booking.issue_resolved_at,
+        canMarkFulfilled: !!booking.can_mark_fulfilled,
+        pickup: !!booking.demo_pickup,
       })));
     } catch (error) {
       Toast.show({ type: 'error', text1: apiErrorMessage(error, 'Gagal memuat pesanan. Tarik untuk memuat ulang.') });
     } finally {
-      setIsLoading(false);
+      if (sequence === loadSequence.current) isRefresh ? setRefreshing(false) : setIsLoading(false);
     }
   }, []);
 
   useFocusEffect(
     useCallback(() => {
       load();
-    }, [load])
+    }, [load, orderRevision])
   );
 
-  const handleUpdateStatus = async (item: OrderItem, newStatus: 'confirmed' | 'cancelled') => {
+  const handleUpdateStatus = async (item: OrderItem, newStatus: 'confirmed' | 'cancelled' | 'fulfilled') => {
     if (updatingId) return;
     setUpdatingId(item.id);
     try {
-      await bookingApi.updateBookingStatus(item.uuid, newStatus);
-      setOrders(previous => previous.map(order => order.id === item.id ? { ...order, status: newStatus } : order));
-      Toast.show({ type: 'success', text1: 'Pesanan diperbarui' });
+      const { data } = newStatus === 'fulfilled'
+        ? await bookingApi.markFulfilled(item.uuid)
+        : await bookingApi.updateBookingStatus(item.uuid, newStatus);
+      setOrders(previous => previous.map(order => order.id === item.id ? { ...order, status: data.data.status } : order));
+      Toast.show({ type: 'success', text1: newStatus === 'fulfilled' ? 'Menunggu konfirmasi pelanggan' : 'Pesanan diperbarui' });
+      await load();
     } catch (error) {
       Alert.alert('Gagal memperbarui pesanan', apiErrorMessage(error, 'Coba lagi nanti.'));
     } finally {
@@ -250,6 +264,14 @@ export default function IncomingOrdersScreen() {
           </View>
         )}
 
+        {item.status === 'confirmed' && item.canMarkFulfilled && (
+          <TouchableOpacity accessibilityRole="button" style={styles.acceptButton} disabled={updatingId !== null}
+            onPress={() => Alert.alert(item.pickup ? 'Pesanan siap diambil?' : 'Pesanan sudah selesai?',
+              'Pelanggan akan diminta mengonfirmasi penerimaan pesanan.',
+              [{ text: 'Batal', style: 'cancel' }, { text: 'Konfirmasi', onPress: () => void handleUpdateStatus(item, 'fulfilled') }])}>
+            <Text style={styles.acceptButtonText}>{isUpdating ? 'Memproses…' : item.pickup ? 'Siap diambil' : 'Tandai selesai'}</Text>
+          </TouchableOpacity>
+        )}
         {(item.status === 'confirmed' || item.status === 'awaiting_completion_confirmation' || item.status === 'completed') && (
           <View style={styles.actionsRow}>
             <TouchableOpacity
@@ -292,7 +314,7 @@ export default function IncomingOrdersScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl refreshing={isLoading} onRefresh={load} tintColor="#FF6B00" />
+          <RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor="#FF6B00" />
         }
       >
         {/* Dark Navy Hero Card */}
@@ -398,13 +420,17 @@ export default function IncomingOrdersScreen() {
           scrollEnabled={false}
           contentContainerStyle={styles.ordersListContainer}
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Ionicons name="file-tray-outline" size={48} color="#94A3B8" />
-              <Text style={styles.emptyTitle}>Tidak ada pesanan</Text>
-              <Text style={styles.emptySubtitle}>
-                Pesanan pada kategori ini akan ditampilkan di sini.
-              </Text>
-            </View>
+            isLoading ? (
+              <CapybaraLoader label="Memuat pesanan masuk..." />
+            ) : (
+              <View style={styles.emptyContainer}>
+                <Ionicons name="file-tray-outline" size={48} color="#94A3B8" />
+                <Text style={styles.emptyTitle}>Tidak ada pesanan</Text>
+                <Text style={styles.emptySubtitle}>
+                  Pesanan pada kategori ini akan ditampilkan di sini.
+                </Text>
+              </View>
+            )
           }
         />
       </ScrollView>

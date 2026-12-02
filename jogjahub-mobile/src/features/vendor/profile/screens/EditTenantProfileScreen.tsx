@@ -28,6 +28,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TenantDockLayoutContext } from '../../../../navigation/TenantDockLayoutContext';
 import { categoryApi } from '../../../../api/categoryApi';
 import { vendorApi } from '../../../../api/vendorApi';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import { Button } from '../../../../components/Button/Button';
 import { Input } from '../../../../components/Input/Input';
 import { colors, radius, spacing, typography } from '../../../../constants/theme';
@@ -376,10 +377,7 @@ export default function EditTenantProfileScreen() {
       </View>
 
       {loading ? (
-        <View style={styles.centerState}>
-          <ActivityIndicator size="large" color={colors.primaryContainer} />
-          <Text style={styles.stateText}>Memuat data profil...</Text>
-        </View>
+        <CapybaraLoader fullScreen label="Memuat data profil..." />
       ) : loadError ? (
         <View style={styles.centerState}>
           <View style={styles.errorIcon}>

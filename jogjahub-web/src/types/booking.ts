@@ -34,6 +34,8 @@ export interface BookingResource {
   payment?: {
     status?: string | null;
     fund_status?: FundStatus | null;
+    platform_fee?: number | string | null;
+    net_amount?: number | string | null;
     payout_destination?: string | null;
     payout_waiting_for_destination?: boolean;
   } | null;

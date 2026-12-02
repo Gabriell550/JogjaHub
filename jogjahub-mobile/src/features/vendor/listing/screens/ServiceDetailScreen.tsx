@@ -6,7 +6,6 @@ import {
   ScrollView,
   FlatList,
   Image,
-  ActivityIndicator,
   useWindowDimensions,
 } from 'react-native';
 import { RouteProp, useRoute } from '@react-navigation/native';
@@ -14,6 +13,7 @@ import { ImageOff, ShoppingBag, Star, MessageSquare } from 'lucide-react-native'
 import { colors, typography, spacing, radius } from '../../../../constants/theme';
 import { getPhotoUrl } from '../../../../utils/serviceImage';
 import { vendorApi } from '../../../../api/vendorApi';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import type { VendorServicesStackParamList, ServiceParam } from '../../../../navigation/types';
 
 const formatRupiah = (n: number) => `Rp${Number(n).toLocaleString('id-ID')}`;
@@ -113,7 +113,7 @@ export default function ServiceDetailScreen() {
 
         <View style={styles.statsRow}>
           {statsLoading ? (
-            <ActivityIndicator size="small" color={colors.primary} />
+            <CapybaraLoader size="sm" label="Memuat statistik layanan..." style={{ width: '100%' }} />
           ) : (
             <>
               <View style={styles.statItem}>

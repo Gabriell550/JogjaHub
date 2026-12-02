@@ -4,7 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { chatApi, type ChatRole, type Conversation } from '../../../api/chatApi';
-import { colors, radius, typography } from '../../../constants/theme';
+import { CapybaraLoader } from '../../../components/CapybaraLoader/CapybaraLoader';
 
 const canvas = '#F6F7FC';
 const orange = '#FF6B00';
@@ -14,17 +14,13 @@ export default function ChatInbox({ role, open, onUnread, onNotifications }: {
 }) {
   const [items, setItems] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [query, setQuery] = useState('');
-  const [unreadOnly, setUnreadOnly] = useState(false);
-  const unread = items.reduce((total, item) => total + (item.unread_count ?? 0), 0);
-  const filtered = useMemo(() => items.filter(item => {
-    const name = role === 'tenant' ? item.customer.name : item.tenant.name;
-    return (!unreadOnly || item.unread_count > 0) && (name + ' ' + (item.latest_message?.body ?? '')).toLowerCase().includes(query.trim().toLowerCase());
-  }), [items, query, role, unreadOnly]);
-  const retry = () => setAttempt(value => value + 1);
-
+  const retry = () => {
+    setRefreshing(true);
+    setAttempt(value => value + 1);
+  };
   useFocusEffect(useCallback(() => {
     let active = true;
     setLoading(true);
@@ -35,34 +31,30 @@ export default function ChatInbox({ role, open, onUnread, onNotifications }: {
         onUnread?.(data.data.reduce((total, item) => total + (item.unread_count ?? 0), 0));
       }
     }).catch(() => {
-      if (active) { setError(true); onUnread?.(); }
-    }).finally(() => { if (active) setLoading(false); });
+      if (active) {
+        setError(true);
+        onUnread?.();
+      }
+    }).finally(() => {
+      if (active) {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    });
     return () => { active = false; };
   }, [role, attempt, onUnread]));
 
-  return <SafeAreaView edges={['top']} style={styles.screen}>
-    <View style={styles.topBar}>
-      <View style={styles.brand}><View style={styles.logo}><Text style={styles.logoText}>JH</Text></View><Text style={styles.brandName}>JogjaHub</Text></View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Lokasi Jogja" style={styles.location}><Ionicons name="location-outline" size={20} color={orange} /><Text style={styles.locationText}>Jogja</Text><Ionicons name="chevron-down" size={16} color={colors.onSurface} /></Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Notifikasi" onPress={onNotifications} style={styles.topIcon}><Ionicons name="notifications-outline" size={25} color={colors.onSurface} /></Pressable>
-    </View>
-    <FlatList data={filtered} keyExtractor={item => String(item.id)} refreshing={loading} onRefresh={retry}
-      contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"
-      ListHeaderComponent={<>
-        <View style={styles.searchRow}><View style={styles.search}><Ionicons name="search-outline" size={21} color={colors.onSurfaceVariant} /><TextInput value={query} onChangeText={setQuery} placeholder="Cari pesan atau nama vendor..." placeholderTextColor="#66717D" accessibilityLabel="Cari pesan atau nama vendor" style={styles.input} /></View><Pressable accessibilityRole="button" accessibilityLabel={unreadOnly ? 'Tampilkan semua chat' : 'Filter belum dibaca'} onPress={() => setUnreadOnly(value => !value)} style={[styles.filterButton, unreadOnly && styles.filterActive]}><Ionicons name="options-outline" size={23} color={unreadOnly ? 'white' : colors.onSurface} />{unread > 0 && <View style={styles.filterDot} />}</Pressable></View>
-        <View style={styles.filters}><Pressable accessibilityRole="button" onPress={() => setUnreadOnly(false)} style={[styles.chip, !unreadOnly && styles.chipSelected]}><Text style={[styles.chipText, !unreadOnly && styles.chipTextSelected]}>Semua Chat</Text></Pressable><Pressable accessibilityRole="button" onPress={() => setUnreadOnly(value => !value)} style={[styles.chip, unreadOnly && styles.chipSelected]}><Text style={[styles.chipText, unreadOnly && styles.chipTextSelected]}>Belum Dibaca</Text>{unread > 0 && <Text style={[styles.count, unreadOnly && styles.countSelected]}>{unread}</Text>}</Pressable></View>
-        <Text style={styles.sectionTitle}>PERCAKAPAN TERKINI</Text>
-        {error && <Pressable onPress={retry}><Text style={styles.error}>Percakapan gagal dimuat. Coba lagi.</Text></Pressable>}
-      </>}
-      ListEmptyComponent={!loading && !error ? <Text style={styles.empty}>{query || unreadOnly ? 'Tidak ada percakapan yang cocok.' : 'Belum ada percakapan.'}</Text> : loading ? <ActivityIndicator color={orange} style={{ marginTop: 20 }} /> : null}
-      renderItem={({ item }) => {
-        const participant = role === 'tenant' ? item.customer : item.tenant;
-        return <Pressable accessibilityRole="button" onPress={() => open(item.id, participant.name)} style={styles.conversation}>
-          {participant.avatar_url ? <Image source={{ uri: participant.avatar_url }} style={styles.avatar} /> : <View style={styles.avatarFallback}><Ionicons name="person" size={26} color="#496477" /></View>}
-          <View style={styles.conversationBody}><View style={styles.titleLine}><Text numberOfLines={1} style={styles.name}>{participant.name}</Text>{item.unread_count > 0 && <View style={styles.unreadBadge}><Text style={styles.unreadText}>{item.unread_count}</Text></View>}</View><Text numberOfLines={1} style={styles.preview}>{item.latest_message?.body ?? 'Belum ada pesan'}</Text></View>
-        </Pressable>;
-      }} />
-  </SafeAreaView>;
+  return <FlatList data={items} keyExtractor={item => String(item.id)} refreshing={refreshing} onRefresh={retry}
+    contentContainerStyle={{ padding: 16, gap: 12, flexGrow: 1 }}
+    ListHeaderComponent={error ? <Text onPress={retry}>Percakapan gagal dimuat. Coba lagi.</Text> : undefined}
+    ListEmptyComponent={loading ? <CapybaraLoader fullScreen label="Memuat percakapan..." /> : !error ? <Text>Belum ada percakapan.</Text> : undefined}
+    renderItem={({ item }) => {
+      const name = role === 'tenant' ? item.customer.name : item.tenant.name;
+      return <TouchableOpacity accessibilityRole="button" style={{ padding: 14, backgroundColor: 'white' }} onPress={() => open(item.id, name)}>
+        <Text style={{ fontWeight: '600' }}>{name}{item.unread_count > 0 ? ' (' + item.unread_count + ')' : ''}</Text>
+        <Text numberOfLines={1}>{item.latest_message?.body ?? 'Belum ada pesan'}</Text>
+      </TouchableOpacity>;
+    }} />;
 }
 
 const styles = StyleSheet.create({

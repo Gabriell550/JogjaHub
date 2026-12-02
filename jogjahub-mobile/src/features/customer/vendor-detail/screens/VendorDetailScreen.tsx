@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicator, StatusBar, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, StatusBar, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radius, typography } from '../../../../constants/theme';
 import { customerColors } from '../../../../constants/theme/customer';
@@ -12,6 +12,7 @@ import { apiErrorMessage } from '../../../../api/apiErrorMessage';
 import CustomerPhoto from '../../catalog/components/CustomerPhoto';
 import { customerPhotoUrls, type CustomerPhotoData } from '../../../../utils/serviceImage';
 import { vendorApi } from '../../../../api/vendorApi';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 
 type Category = { id: number; name: string };
 type ServiceItem = { id: number; name: string; price: number; photos?: CustomerPhotoData[]; subcategory?: { id: number; name: string }; reviews_count?: number; reviews_average_rating?: number | null; };
@@ -75,9 +76,7 @@ export default function VendorDetailScreen() {
       </View>
 
       {loading ? (
-        <View style={styles.loading}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
+        <CapybaraLoader fullScreen label="Memuat profil toko..." />
       ) : !profile ? (
         <Text style={styles.content} onPress={loadProfile}>Profil gagal dimuat. Coba lagi.</Text>
       ) : (

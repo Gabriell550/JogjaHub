@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { bookingApi } from '../../../api/bookingApi';
 import { vendorApi } from '../../../api/vendorApi';
+import { CapybaraLoader } from '../../../components/CapybaraLoader/CapybaraLoader';
 import { colors, radius, typography } from '../../../constants/theme';
 import type { CustomerStackParamList } from '../../../navigation/types';
 import type { PublicService } from '../catalog/useCatalog';
@@ -100,7 +101,7 @@ export function ScheduleOptions({ service, schedule }: { service: PublicService;
   const dates = [...new Set(slots.map(slotDate))];
   const checkoutDates = checkoutOptions(slots, date);
   if (!requiresSlot) return <Text>Layanan ini dapat langsung dipesan.</Text>;
-  if (status === 'loading') return <ActivityIndicator accessibilityLabel="Memuat jadwal" color={colors.primary} />;
+  if (status === 'loading') return <CapybaraLoader size="sm" label="Memuat jadwal tersedia..." />;
   if (status === 'error') return <Text accessibilityRole="button" style={styles.retry} onPress={schedule.refresh}>Jadwal gagal dimuat. Coba lagi.</Text>;
   if (!dates.length) return <Text>Belum ada jadwal tersedia.</Text>;
 

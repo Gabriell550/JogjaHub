@@ -1,8 +1,11 @@
+import { useSelector } from 'react-redux';
+import type { RootState } from '../store';
 import React, { useEffect, useState } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Calendar, ClipboardList, LayoutDashboard, Store, User } from 'lucide-react-native';
 import { AppState, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TenantOrderRevision } from '../features/vendor/orders/TenantOrderRevision';
 import { IncomingOrderPopup } from '../features/vendor/orders/components/IncomingOrderPopup';
 import { bookingApi } from '../api/bookingApi';
 import type { BookingRecord } from '../types/bookingRecord';
@@ -56,8 +59,12 @@ const panels = {
 } satisfies Record<keyof VendorTabParamList, RubberDockPanel>;
 
 export function VendorTabNavigator() {
+  const tenantId = useSelector((state: RootState) => state.auth.user?.id);
+  const [orderRevision, setOrderRevision] = useState(0);
   const [incomingOrders, setIncomingOrders] = useState<BookingRecord[]>([]);
   useEffect(() => {
+    setIncomingOrders([]);
+    if (!tenantId) return;
     let active = true;
     let checking = false;
     let latestOrderId: number | undefined;
@@ -71,8 +78,18 @@ export function VendorTabNavigator() {
         const orders: BookingRecord[] = data.data;
         if (latestOrderId !== undefined) {
           const cutoff = latestOrderId;
-          const unseen = orders.filter(order => order.id > cutoff && (
-            order.status === 'pending' || (order.status === 'confirmed' && order.payment?.fund_status === 'held')
+          let page = 1;
+          let lastPage = data.meta.last_page;
+          while (orders.length && orders[orders.length - 1].id > cutoff && page < lastPage) {
+            const next = await bookingApi.listIncomingBookings({ page: ++page });
+            if (!active) return;
+            orders.push(...next.data.data);
+            lastPage = next.data.meta.last_page;
+          }
+          if (orders.some(order => order.id > cutoff)) setOrderRevision(value => value + 1);
+          const distinct = [...new Map(orders.map(order => [order.uuid, order])).values()];
+          const unseen = distinct.filter(order => order.id > cutoff && !order.tenant_viewed_at && (
+            order.status === 'pending' || order.status === 'confirmed'
           ));
           if (unseen.length > 0) setIncomingOrders(pending => [...pending, ...unseen]);
         }
@@ -94,7 +111,11 @@ export function VendorTabNavigator() {
       clearInterval(timer);
       subscription.remove();
     };
-  }, []);
+  }, [tenantId]);
+
+  function dismissOrders() {
+    setIncomingOrders([]);
+  }
 
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -102,7 +123,7 @@ export function VendorTabNavigator() {
   const [closedFooterHeight, setClosedFooterHeight] = useState<number | null>(null);
   const usableHeight = hostHeight ?? window.height;
   const closedSceneHeight = usableHeight - (closedFooterHeight ?? closedDockHeight + insets.bottom);
-  const navigator = (
+  const tabs = (
     <Tab.Navigator
       tabBar={props => (
         <>
@@ -111,8 +132,8 @@ export function VendorTabNavigator() {
             panels={panels}
             tenantLayout={nativeTenantDock ? { usableHeight, onClosedHeightChange: setClosedFooterHeight } : undefined}
           />
-          <IncomingOrderPopup orders={incomingOrders} onClose={() => setIncomingOrders([])} onOpen={id => {
-            setIncomingOrders([]);
+          <IncomingOrderPopup orders={incomingOrders} onClose={dismissOrders} onOpen={id => {
+            dismissOrders();
             if (id) props.navigation.navigate('Orders', { screen: 'OrderDetail', params: { id }, initial: false });
             else props.navigation.navigate('Orders', { screen: 'OrdersList' });
           }} />
@@ -147,6 +168,8 @@ export function VendorTabNavigator() {
       />
     </Tab.Navigator>
   );
+
+  const navigator = <TenantOrderRevision.Provider value={orderRevision}>{tabs}</TenantOrderRevision.Provider>;
 
   if (!nativeTenantDock) return navigator;
 

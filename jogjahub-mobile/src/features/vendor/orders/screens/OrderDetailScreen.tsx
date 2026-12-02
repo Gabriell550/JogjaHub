@@ -7,6 +7,7 @@ import { bookingLabel, bookingStatusLabel, fundStatusLabel, paymentLabel, type B
 import { apiErrorMessage } from '../../../../api/apiErrorMessage';
 import { bookingApi } from '../../../../api/bookingApi';
 import Toast from 'react-native-toast-message';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import type { VendorOrdersStackParamList, VendorTabParamList } from '../../../../navigation/types';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 
@@ -36,7 +37,7 @@ export default function OrderDetailScreen() {
   }, [id, attempt]));
 
   if (error) return <Text style={styles.content} onPress={() => setAttempt(value => value + 1)}>Pesanan gagal dimuat. Coba lagi.</Text>;
-  if (!booking || booking.uuid !== id) return <ActivityIndicator />;
+  if (!booking || booking.uuid !== id) return <View style={styles.screen}><CapybaraLoader fullScreen label="Memuat rincian pesanan..." /></View>;
   const fundStatus = booking.payment?.fund_status;
   const fulfillLabel = booking.demo_pickup ? 'Siap diambil' : 'Selesai dikerjakan';
 

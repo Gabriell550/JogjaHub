@@ -1,5 +1,5 @@
-﻿import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useRef, useState } from 'react';
+import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import { apiErrorMessage } from '../../../../api/apiErrorMessage';
 import { bookingApi } from '../../../../api/bookingApi';
 import { chatApi } from '../../../../api/chatApi';
 import { colors, radius, typography } from '../../../../constants/theme';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import type { CustomerStackParamList } from '../../../../navigation/types';
 import { bookingLabel, bookingStatusLabel, fundStatusLabel, paymentLabel, type BookingRecord } from '../../../../types/bookingRecord';
 
@@ -22,19 +23,49 @@ export default function BookingDetailScreen({ navigation, route }: Props) {
   const [reason, setReason] = useState('');
   const [rating, setRating] = useState(0);
   const busy = useRef(false);
+  const mutationVersion = useRef(0);
 
   useFocusEffect(useCallback(() => {
     let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    let loaded = false;
+
+    async function refresh() {
+      try {
+        if (busy.current) {
+          timer = setTimeout(refresh, 5000);
+          return;
+        }
+        const version = mutationVersion.current;
+        const { data } = await bookingApi.getMyBooking(id);
+        if (!active) return;
+        if (version !== mutationVersion.current) {
+          timer = setTimeout(refresh, 5000);
+          return;
+        }
+        setBooking(data.data);
+        setFailed(false);
+        loaded = true;
+        if (data.data.status === 'cancelled' ||
+            (data.data.status === 'completed' && data.data.payment?.fund_status !== 'processing' &&
+             !data.data.payment?.payout_waiting_for_destination)) {
+          return;
+        }
+      } catch {
+        if (active && !loaded) setFailed(true);
+      }
+      if (active) timer = setTimeout(refresh, 5000);
+    }
+
     setFailed(false);
-    bookingApi.getMyBooking(id).then(({ data }) => {
-      if (active) setBooking(data.data);
-    }).catch(() => { if (active) setFailed(true); });
-    return () => { active = false; };
+    void refresh();
+    return () => { active = false; clearTimeout(timer); };
   }, [id, attempt]));
 
   const run = async (action: () => Promise<void>) => {
     if (busy.current) return;
     busy.current = true;
+    mutationVersion.current += 1;
     setSaving(true);
     try { await action(); }
     catch (error) { Alert.alert('Aksi gagal', apiErrorMessage(error, 'Coba lagi.')); }
@@ -42,7 +73,7 @@ export default function BookingDetailScreen({ navigation, route }: Props) {
   };
 
   if (failed) return <Text style={styles.content} onPress={() => setAttempt(value => value + 1)}>Pesanan gagal dimuat. Coba lagi.</Text>;
-  if (booking?.uuid !== id) return <ActivityIndicator accessibilityLabel="Memuat detail pesanan" />;
+  if (booking?.uuid !== id) return <SafeAreaView style={styles.screen}><CapybaraLoader fullScreen label="Memuat detail pesanan..." /></SafeAreaView>;
   const { tenant } = booking.service ?? {};
   const waiting = booking.status === 'awaiting_completion_confirmation';
   const fundStatus = booking.payment?.fund_status;
@@ -69,9 +100,14 @@ export default function BookingDetailScreen({ navigation, route }: Props) {
           <Text>{booking.completion_issue}</Text>
           {!!booking.issue_resolution && <Text>{booking.issue_resolution}</Text>}
         </View>}
+        {booking.status === 'confirmed' && <Text style={styles.hint}>
+          {booking.demo_pickup ? 'Menunggu toko menandai pesanan siap diambil.' : 'Menunggu toko menandai pesanan selesai dikerjakan.'}
+        </Text>}
         {waiting && !(fundStatus && openIssue) && (
           <Action label="Pesanan diterima" disabled={saving} onPress={() => Alert.alert(
-            'Pesanan diterima', 'Pastikan pesanan sudah diterima sesuai permintaan.', [
+            'Pesanan diterima',
+            fundStatus ? 'Konfirmasi penerimaan agar pencairan dana demo ke toko dapat diproses.' : 'Pastikan pesanan sudah diterima sesuai permintaan.',
+            [
               { text: 'Batal', style: 'cancel' },
               { text: 'Konfirmasi', onPress: () => void run(async () => {
                 const { data } = await bookingApi.confirmCompletion(id);
@@ -82,7 +118,7 @@ export default function BookingDetailScreen({ navigation, route }: Props) {
           )} />
         )}
         {(waiting || (fundStatus && booking.status === 'confirmed')) && !booking.issue_reported_at &&
-          <Action label="Laporkan kendala" disabled={saving} onPress={() => openForm('issue')} />}
+          <Action label={waiting ? "Tolak penerimaan" : "Laporkan kendala"} secondary disabled={saving} onPress={() => openForm('issue')} />}
         {waiting && !fundStatus && !!booking.issue_reported_at && !!tenant?.uuid &&
           <Action label="Chat toko" disabled={saving} onPress={() => void run(async () => {
             const { data } = await chatApi.start(tenant.uuid!);
@@ -93,6 +129,7 @@ export default function BookingDetailScreen({ navigation, route }: Props) {
         {booking.status === 'completed' && !booking.review && <Action label="Beri ulasan" disabled={saving} onPress={() => openForm('review')} />}
         {form && <View style={styles.form}>
           <Text style={styles.heading}>{form === 'issue' ? 'Jelaskan kendala' : 'Beri ulasan'}</Text>
+          {form === 'issue' && fundStatus && <Text style={styles.hint}>Dana tetap ditahan selama admin menangani kendala.</Text>}
           {form === 'review' && <View style={styles.ratings}>
             {[1, 2, 3, 4, 5].map(value => <TouchableOpacity key={value} accessibilityRole="button"
               accessibilityLabel={value + ' bintang'} accessibilityState={{ selected: rating === value }}
@@ -102,7 +139,7 @@ export default function BookingDetailScreen({ navigation, route }: Props) {
           </View>}
           <TextInput style={styles.input} accessibilityLabel={form === 'issue' ? 'Alasan kendala' : 'Komentar ulasan'}
             maxLength={1000} editable={!saving} multiline value={reason} onChangeText={setReason} />
-          <Action label={saving ? 'Mengirim…' : 'Kirim'} disabled={saving || (form === 'issue' ? !reason.trim() : !rating)}
+          <Action label={saving ? 'Mengirim…' : form === 'issue' ? 'Kirim kendala' : 'Kirim ulasan'} disabled={saving || (form === 'issue' ? !reason.trim() : !rating)}
             onPress={() => void run(async () => {
               if (form === 'issue') {
                 const { data } = await bookingApi.reportCompletionIssue(id, reason.trim());
@@ -120,8 +157,8 @@ export default function BookingDetailScreen({ navigation, route }: Props) {
   );
 }
 
-function Action({ label, disabled, onPress }: { label: string; disabled: boolean; onPress: () => void }) {
-  return <TouchableOpacity accessibilityRole="button" disabled={disabled} style={[styles.action, disabled && styles.disabled]} onPress={onPress}>
+function Action({ label, disabled, onPress, secondary }: { label: string; disabled: boolean; onPress: () => void; secondary?: boolean }) {
+  return <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} style={[styles.action, secondary && styles.secondaryAction, disabled && styles.disabled]} onPress={onPress}>
     <Text style={styles.actionLabel}>{label}</Text>
   </TouchableOpacity>;
 }
@@ -138,6 +175,8 @@ const styles = StyleSheet.create({
   selected: { backgroundColor: colors.primaryFixed },
   input: { minHeight: 80, padding: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.outline, color: colors.onSurface },
   action: { minHeight: 48, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, backgroundColor: colors.primaryContainer },
+  secondaryAction: { backgroundColor: colors.surfaceContainerLowest, borderWidth: 1, borderColor: colors.outline },
+  hint: { ...typography.bodyMd, color: colors.onSurfaceVariant },
   actionLabel: { ...typography.labelLg, color: colors.onPrimaryFixed },
   disabled: { opacity: 0.5 },
 });

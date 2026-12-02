@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Alert, ImageBackground, Linking, Modal, Pressable, RefreshControl,
+  Alert, ImageBackground, Linking, Modal, Pressable, RefreshControl,
   ScrollView, StatusBar, StyleSheet, Text, TextInput, View, useWindowDimensions,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -18,6 +18,7 @@ import { vendorApi } from '../../../../api/vendorApi';
 import { useCatalog, type CatalogCard, type CatalogCoordinates, type CatalogSort } from '../../catalog/useCatalog';
 import CustomerPhoto from '../../catalog/components/CustomerPhoto';
 import CategoryGrid from '../components/CategoryGrid';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 
 const mapImage = require('../../../../assets/images/yogyakarta-map.png');
 const filters: { label: string; sort?: CatalogSort }[] = [
@@ -40,6 +41,7 @@ export default function HomeScreen({ navigation }: Props) {
   const [locating, setLocating] = useState(false);
   const { cards, loading, error, retry } = useCatalog(undefined, '', false, sort, sort === 'nearby' ? coordinates : undefined);
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoryError, setCategoryError] = useState(false);
   const [categoryAttempt, setCategoryAttempt] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -57,11 +59,14 @@ export default function HomeScreen({ navigation }: Props) {
 
   useEffect(() => {
     let active = true;
+    setCategoriesLoading(true);
     setCategoryError(false);
     categoryApi.getCategories().then(({ data }) => {
       if (active) setCategories(data.data);
     }).catch(() => {
       if (active) setCategoryError(true);
+    }).finally(() => {
+      if (active) setCategoriesLoading(false);
     });
     return () => { active = false; };
   }, [categoryAttempt]);
@@ -196,6 +201,10 @@ export default function HomeScreen({ navigation }: Props) {
           </View>
         </View>
 
+        {(loading || categoriesLoading) && cards.length === 0 && categories.length === 0 && !refreshing ? (
+          <CapybaraLoader label="Memuat beranda JogjaHub..." />
+        ) : (
+        <>
         <Pressable style={styles.promo} accessibilityRole="button" onPress={() => explore('wisuda')}>
           <View style={styles.promoIcon}><Ionicons name="school-outline" size={24} color="#FFFFFF" /></View>
           <View style={styles.grow}>
@@ -256,7 +265,7 @@ export default function HomeScreen({ navigation }: Props) {
               <Text style={styles.accent}>Lihat semua</Text>
             </Pressable>
           </View>
-          {loading && <ActivityIndicator accessibilityLabel="Memuat layanan" color={colors.primary} />}
+          {loading && <CapybaraLoader size={cards.length > 0 ? 'sm' : 'md'} label="Memuat layanan..." />}
           {error && <Text accessibilityRole="button" style={styles.accent} onPress={retry}>Layanan gagal dimuat. Coba lagi.</Text>}
           {!loading && !error && cards.length === 0 && <Text style={styles.subtle}>Belum ada layanan untuk filter ini.</Text>}
           <View style={styles.grid}>
@@ -287,6 +296,8 @@ export default function HomeScreen({ navigation }: Props) {
             })}
           </View>
         </View>
+        </>
+        )}
       </ScrollView>
 
       <Modal visible={mapVisible} animationType="slide" onRequestClose={() => setMapVisible(false)}>
@@ -297,7 +308,7 @@ export default function HomeScreen({ navigation }: Props) {
           </View>
           <ScrollView contentContainerStyle={styles.locations}>
             <ImageBackground source={mapImage} style={styles.mapImage} imageStyle={styles.mapPreview} />
-            {loadingLocations && <ActivityIndicator accessibilityLabel="Memuat lokasi vendor" color={colors.primary} />}
+            {loadingLocations && <CapybaraLoader label="Memuat lokasi vendor..." />}
             {locationsError && <Text accessibilityRole="button" style={styles.accent} onPress={openMap}>Lokasi vendor gagal dimuat. Coba lagi.</Text>}
             {locations?.length === 0 && <Text style={styles.subtle}>Belum ada lokasi vendor.</Text>}
             {locations?.map(vendor => <View key={vendor.uuid} style={styles.locationRow}>

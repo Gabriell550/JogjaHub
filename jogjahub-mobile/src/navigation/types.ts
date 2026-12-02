@@ -75,6 +75,7 @@ export type CustomerStackParamList = {
     imageUrl?: string;
   };
   Booking: { serviceId: number | string };
+  PaymentSuccess: { orderCode: string; serviceName: string; vendorName?: string; amount?: number | string; demo: boolean };
   BookingConfirmation: {
     serviceId: number | string;
     serviceName: string;

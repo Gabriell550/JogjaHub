@@ -1,8 +1,9 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { apiErrorMessage } from '../../../../api/apiErrorMessage';
 import { demoEscrowApi, demoModeLabel, type DemoDestination } from '../../../../api/demoEscrowApi';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import { EscrowButton, escrowStyles } from '../../../shared/payments/DemoEscrowList';
 
 const empty: DemoDestination = { type: 'bank', provider: '', number: '', holder: '' };
@@ -64,7 +65,7 @@ export default function DemoPayoutDestinationScreen() {
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={escrowStyles.content}>
       <Text style={escrowStyles.notice}>{demoModeLabel}</Text>
-      {loading ? <ActivityIndicator accessibilityLabel="Memuat tujuan pencairan" /> : loadError ? (
+      {loading ? <CapybaraLoader label="Memuat tujuan pencairan..." /> : loadError ? (
         <>
           <Text accessibilityRole="alert">{loadError}</Text>
           <EscrowButton label="Coba lagi" onPress={() => setAttempt(value => value + 1)} />

@@ -9,6 +9,7 @@ import { demoModeLabel, demoPaymentMethods, type DemoPaymentMethod } from '../..
 import { colors, radius, typography } from '../../../../constants/theme';
 import type { CustomerStackParamList } from '../../../../navigation/types';
 import { verifyBooking } from '../serviceSchedule';
+import { paidReceipt } from '../../../../types/bookingRecord';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'BookingConfirmation'>;
 
@@ -51,7 +52,9 @@ export default function BookingConfirmationScreen({ navigation, route }: Props) 
         };
       }
       const { data } = await bookingApi.createBooking(submitted.current);
-      navigation.replace('BookingDetail', { id: data.data.uuid });
+      const receipt = paidReceipt(data.data);
+      if (receipt) navigation.replace('PaymentSuccess', { ...receipt, vendorName: receipt.vendorName ?? vendorName });
+      else navigation.replace('BookingDetail', { id: data.data.uuid });
     } catch (error) {
       const validation = isAxiosError(error) && error.response?.status === 422;
       if (validation) {

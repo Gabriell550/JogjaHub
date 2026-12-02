@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { isAxiosError } from 'axios';
@@ -13,6 +13,7 @@ import { customerPhotoUrls } from '../../../../utils/serviceImage';
 import { chatApi } from '../../../../api/chatApi';
 import { apiErrorMessage } from '../../../../api/apiErrorMessage';
 import CustomerPhoto from '../../catalog/components/CustomerPhoto';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import { ScheduleOptions, useServiceSchedule, verifyBooking } from '../../booking/serviceSchedule';
 import type { PublicService } from '../../catalog/useCatalog';
 
@@ -113,7 +114,7 @@ function ServiceDetail({ route, navigation }: Props) {
               <TouchableOpacity accessibilityRole="button" style={styles.back} onPress={() => setAttempt(value => value + 1)}>
                 <Text style={styles.link}>Coba lagi</Text>
               </TouchableOpacity>
-            </> : <ActivityIndicator accessibilityLabel="Memuat detail layanan" color={colors.primary} />}
+            </> : <CapybaraLoader label="Memuat detail layanan..." />}
         </View>
       ) : (
         <>

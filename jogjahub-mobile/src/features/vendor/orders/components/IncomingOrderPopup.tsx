@@ -22,13 +22,14 @@ export function IncomingOrderPopup({ orders, onClose, onOpen }: {
             <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.title}>
               {multiple ? orders.length + ' pesanan baru masuk' : 'Pesanan baru masuk'}
             </Text>
-            {!!order && !multiple && (
-              <View style={styles.details}>
-                <Text style={styles.code}>{bookingLabel(order)}</Text>
-                <Text style={styles.service}>{order.service?.name ?? 'Layanan JogjaHub'}</Text>
-                <Text style={styles.customer}>{order.customer?.name ?? 'Pelanggan'}</Text>
+            {orders.map(item => (
+              <View key={item.uuid} style={styles.details}>
+                <Text style={styles.code}>{bookingLabel(item)}</Text>
+                <Text style={styles.service}>{item.service?.name ?? 'Layanan JogjaHub'}</Text>
+                <Text style={styles.customer}>{item.customer?.name ?? 'Pelanggan'}</Text>
+                {item.total_amount != null && <Text style={styles.code}>Rp {Number(item.total_amount).toLocaleString('id-ID')}</Text>}
               </View>
-            )}
+            ))}
             <TenantPressable accessibilityRole="button" style={styles.open} onPress={() => onOpen(multiple ? undefined : order?.uuid)}>
               <Text style={styles.openText}>{multiple ? 'Lihat pesanan masuk' : 'Lihat detail pesanan'}</Text>
             </TenantPressable>

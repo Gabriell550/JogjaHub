@@ -6,7 +6,8 @@ import {
   createNativeStackNavigator,
 } from '@react-navigation/native-stack';
 import { useDispatch, useSelector } from 'react-redux';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
+import { CapybaraLoader } from '../components/CapybaraLoader/CapybaraLoader';
 import { RootState, AppDispatch } from '../store';
 import { bootstrapAuth } from '../features/auth/store/bootstrapAuth';
 import { AuthStack } from './AuthStack';
@@ -94,7 +95,7 @@ export function RootNavigator() {
           backgroundColor: colors.surface,
         }}
       >
-        <ActivityIndicator size="large" color={colors.primary} />
+        <CapybaraLoader size="lg" label="Menyiapkan JogjaHub..." />
       </View>
     );
   }

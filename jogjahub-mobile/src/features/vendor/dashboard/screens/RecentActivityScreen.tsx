@@ -1,6 +1,7 @@
 import React from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, typography } from '../../../../constants/theme';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import { bookingLabel, paymentLabel } from '../../../../types/bookingRecord';
 import { useTenantBookings } from '../useTenantBookings';
 
@@ -11,7 +12,7 @@ export default function RecentActivityScreen() {
     <ScrollView contentContainerStyle={styles.content}>
       <Text style={styles.title}>Aktivitas terbaru</Text>
       {error && <Text onPress={reload}>Aktivitas gagal dimuat. Coba lagi.</Text>}
-      {!records && !error && <ActivityIndicator />}
+      {!records && !error && <CapybaraLoader label="Memuat aktivitas terbaru..." />}
       {records?.length === 0 && <Text>Belum ada aktivitas pesanan.</Text>}
       {records?.slice(0, 20).map(booking => (
         <View key={booking.uuid} style={styles.card}>

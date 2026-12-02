@@ -4,10 +4,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { chatApi, type ChatRole, type Message } from '../../../api/chatApi';
 import { apiErrorMessage } from '../../../api/apiErrorMessage';
+import { CapybaraLoader } from '../../../components/CapybaraLoader/CapybaraLoader';
 import { colors, radius } from '../../../constants/theme';
 
 export default function ChatRoom({ role, id, initialDraft = '' }: { role: ChatRole; id: number | string; initialDraft?: string }) {
   const [messages, setMessages] = useState<Message[]>([]);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
   const [draft, setDraft] = useState(initialDraft);
@@ -43,6 +45,7 @@ export default function ChatRoom({ role, id, initialDraft = '' }: { role: ChatRo
         if (active) setError(true);
       } finally {
         loading = false;
+        if (active) setInitialLoading(false);
       }
     }
     void refresh();
@@ -84,12 +87,16 @@ export default function ChatRoom({ role, id, initialDraft = '' }: { role: ChatRo
   return <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.screen}>
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {error && <Text style={styles.notice} onPress={() => setAttempt(value => value + 1)}>Pesan gagal dimuat. Coba lagi.</Text>}
+      {initialLoading && messages.length === 0 ? (
+        <CapybaraLoader fullScreen label="Memuat pesan..." />
+      ) : (
       <FlatList data={messages} inverted keyExtractor={item => String(item.id)} contentContainerStyle={styles.list}
         ListFooterComponent={page < lastPage ? <Text onPress={loadOlder}>Muat pesan sebelumnya</Text> : undefined}
         renderItem={({ item }) => <View style={[styles.bubble, item.is_mine && styles.own]}>
           <Text>{item.body}</Text>
           <Text style={styles.time}>{new Date(item.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</Text>
         </View>} />
+      )}
       <View style={styles.composer}>
         <TextInput accessibilityLabel="Tulis pesan" placeholder="Tulis pesan" value={draft} onChangeText={setDraft} editable={!sending}
           maxLength={2000} multiline style={styles.input} />

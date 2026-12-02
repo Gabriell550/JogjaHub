@@ -19,6 +19,7 @@ import { colors, typography, spacing, radius } from '../../../../constants/theme
 import { vendorApi } from '../../../../api/vendorApi';
 import { getPrimaryPhotoUrl } from '../../../../utils/serviceImage';
 import { ServicePhoto } from '../components/ServicePhoto';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import Toast from 'react-native-toast-message';
 import type { ServiceParam, VendorServicesStackParamList } from '../../../../navigation/types';
 
@@ -193,14 +194,16 @@ export default function ListingScreen() {
         ]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadServices(true)} tintColor={colors.primary} />}
         ListEmptyComponent={
-          !loading ? (
+          loading ? (
+            <CapybaraLoader label="Memuat layanan..." />
+          ) : (
             <View style={styles.emptyState}>
               <View style={styles.emptyIconWrap}>
                 <PackagePlus size={32} color={colors.primary} />
               </View>
               <Text style={styles.emptyTitle}>Belum ada layanan yang cocok.</Text>
             </View>
-          ) : undefined
+          )
         }
         ItemSeparatorComponent={() => <View style={{ height: spacing.stackLg }} />}
         renderItem={({ item }) => {

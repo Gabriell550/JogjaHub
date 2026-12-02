@@ -41,6 +41,7 @@ import { logout, setTenantProfile } from '../../../../features/auth/store/authSl
 import { colors, typography, spacing, radius } from '../../../../constants/theme';
 import { vendorApi } from '../../../../api/vendorApi';
 import { categoryApi } from '../../../../api/categoryApi';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import { getPrimaryPhotoUrl } from '../../../../utils/serviceImage';
 import type { RootState } from '../../../../store';
 
@@ -417,6 +418,9 @@ export default function VendorProfileScreen({ navigation }: { navigation: any })
           </View>
 
           {/* Horizontal Scroll Katalog */}
+          {servicesLoading && services.length === 0 ? (
+            <CapybaraLoader size="sm" label="Memuat layanan..." />
+          ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.listingScrollRow}>
             {services.length === 0 ? (
               <TouchableOpacity style={styles.emptyListingBox} onPress={handleAddNewService} activeOpacity={0.8}>
@@ -498,6 +502,7 @@ export default function VendorProfileScreen({ navigation }: { navigation: any })
               <Text style={styles.addNewCardSubtitle}>Jasa/kamar baru</Text>
             </TouchableOpacity>
           </ScrollView>
+          )}
         </View>
 
         {/* ── SECTION: PROFIL & OPERASIONAL BISNIS ── */}
