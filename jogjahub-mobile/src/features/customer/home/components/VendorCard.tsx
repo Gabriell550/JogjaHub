@@ -9,14 +9,21 @@ import type { CatalogCard } from '../../catalog/useCatalog';
 interface VendorCardProps {
   vendor: CatalogCard;
   onPressCard?: () => void;
+  explore?: boolean;
   fullWidth?: boolean;
 }
 
-export default function VendorCard({ vendor, onPressCard, fullWidth = false }: VendorCardProps) {
+export default function VendorCard({ vendor, onPressCard, fullWidth = false, explore = false }: VendorCardProps) {
   return (
     <TouchableOpacity style={[styles.card, fullWidth && styles.fullWidth]} onPress={onPressCard} disabled={!onPressCard}
       accessibilityRole="button" accessibilityHint="Buka detail layanan">
-      <CustomerPhoto urls={vendor.imageUrls} style={styles.image} />
+      <View>
+        <CustomerPhoto urls={vendor.imageUrls} style={[styles.image, explore && styles.exploreImage]} />
+        {explore && vendor.rating != null && <View style={styles.rating}>
+          <Ionicons name="star" size={14} color={customerColors.primary} />
+          <Text style={styles.ratingText}>{vendor.rating.toFixed(1)}</Text>
+        </View>}
+      </View>
       <View style={styles.content}>
         <Text style={styles.category}>{vendor.category}</Text>
         <Text style={styles.name}>{vendor.serviceName}</Text>
@@ -33,8 +40,8 @@ export default function VendorCard({ vendor, onPressCard, fullWidth = false }: V
             <Text style={styles.priceLabel}>{vendor.perNight ? 'Per malam' : 'Harga layanan'}</Text>
             <Text style={styles.price}>{'Rp ' + vendor.priceFrom.toLocaleString('id-ID')}</Text>
           </View>
-          <View style={styles.bookButton}>
-            <Text style={styles.bookButtonText}>Lihat detail</Text>
+          <View style={[styles.bookButton, explore && styles.exploreButton]}>
+            <Text style={[styles.bookButtonText, explore && styles.ratingText]}>Lihat detail</Text>
           </View>
         </View>
       </View>
@@ -50,6 +57,11 @@ const styles = StyleSheet.create({
   },
   fullWidth: { width: '100%', marginRight: 0 },
   image: { width: '100%', height: 138, backgroundColor: colors.accentGreenContainer },
+  exploreImage: { height: 160, backgroundColor: customerColors.primaryLight },
+  exploreButton: { backgroundColor: customerColors.accent, borderRadius: radius.md },
+  rating: { position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 4,
+    borderRadius: radius.full, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: customerColors.surface },
+  ratingText: { ...typography.labelLg, color: colors.navy },
   content: { padding: 12, gap: 4 },
   category: { ...typography.labelSm, color: colors.primary },
   name: { ...typography.headlineSm, color: colors.navy },

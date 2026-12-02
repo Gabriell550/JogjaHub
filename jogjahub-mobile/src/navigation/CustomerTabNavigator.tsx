@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Image, Platform, Text, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Bell, Home, CalendarCheck, Compass, MessageCircle, User } from 'lucide-react-native';
 import { createBottomTabNavigator, type BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { useFocusEffect } from '@react-navigation/native';
@@ -96,7 +96,12 @@ export function CustomerTabNavigator() {
         <Tab.Screen
           name="Explore"
           component={ExploreScreen}
-          options={{ title: 'Jelajah', tabBarIcon: ({ color, size }) => <Compass color={color} size={size} /> }}
+          options={{ title: 'Jelajah', headerTitleAlign: 'left', headerShadowVisible: false,
+            headerTitle: () => <View style={styles.brand}>
+              <Image accessibilityLabel="JogjaHub" source={require('../assets/images/logo.png')} resizeMode="contain" style={styles.logo} />
+              <Text style={styles.city}>Jogja</Text>
+            </View>,
+            tabBarIcon: ({ color, size }) => <Compass color={color} size={size} /> }}
         />
         <Tab.Screen
           name="MyBookings"
@@ -125,6 +130,9 @@ export function CustomerTabNavigator() {
   );
 }
 const styles = StyleSheet.create({
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  logo: { width: 82, height: 32 },
+  city: { color: colors.navy, backgroundColor: '#FFDBCC', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 16 },
   host: { flex: 1 },
   notification: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
 });
