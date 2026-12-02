@@ -172,11 +172,9 @@ export default function HomeScreen({ navigation }: Props) {
           <Ionicons name="chevron-down" size={13} color={colors.primary} />
         </Pressable>
         <View style={styles.headerActions}>
-          <IconButton icon="chatbubble-outline" label="Pesan" onPress={() => navigation.navigate('Messages')} />
           <IconButton icon="notifications-outline" label="Notifikasi" onPress={() => stack?.navigate('Notifications')} />
           <IconButton icon="cart-outline" label={cart.length ? 'Keranjang, ' + cart.length + ' layanan' : 'Keranjang'}
             count={cart.length} onPress={() => setCartVisible(true)} />
-          <IconButton icon="person-circle" label="Profil" onPress={() => navigation.navigate('Profile')} />
         </View>
       </View>
 
@@ -221,7 +219,10 @@ export default function HomeScreen({ navigation }: Props) {
           <CategoryGrid
             categories={categories}
             onSelectCategory={(categoryId, title) => {
-              if (title.trim().toLowerCase().includes('beauty')) {
+              const normalized = title.trim().toLowerCase();
+              if (normalized.includes('penginapan') || normalized.includes('hotel')) {
+                stack?.navigate('HotelBooking');
+              } else if (normalized.includes('beauty')) {
                 stack?.navigate('BeautyStyle', { categoryId, title });
               } else {
                 stack?.navigate('Catalog', { categoryId, title });
@@ -272,7 +273,7 @@ export default function HomeScreen({ navigation }: Props) {
               const saved = cart.some(item => item.id === card.id);
               return <View key={card.id} style={[styles.card, { width: cardWidth }]}>
                 <Pressable accessibilityRole="button" accessibilityLabel={'Detail ' + card.serviceName} onPress={() => openService(card)}>
-                  <CustomerPhoto urls={card.imageUrls} style={styles.photo} />
+                  <CustomerPhoto urls={card.imageUrls} fallbackCategory={card.category} style={styles.photo} />
                 </Pressable>
                 <View style={styles.cardBody}>
                   <Text style={styles.subtleSmall} numberOfLines={1}>{card.category}</Text>

@@ -112,13 +112,15 @@ export function CustomerTabNavigator() {
           name="Messages"
           options={{
             title: 'Pesan',
+            headerShown: false,
             tabBarBadge: unread ? (unread > 99 ? '99+' : unread) : undefined,
             tabBarAccessibilityLabel: unread ? 'Pesan, ' + unread + ' belum dibaca' : 'Pesan',
             tabBarIcon: ({ color, size }) => <MessageCircle color={color} size={size} />,
           }}
         >
-          {({ navigation }: BottomTabScreenProps<CustomerTabParamList, 'Messages'>) => <ChatInbox role="customer" onUnread={setUnread} open={(id, name) =>
-            navigation.getParent<CustomerStackNavigation>()?.navigate('CustomerChatRoom', { id, name })} />}
+          {({ navigation }: BottomTabScreenProps<CustomerTabParamList, 'Messages'>) => <ChatInbox role="customer" onUnread={setUnread}
+            onNotifications={() => navigation.getParent<CustomerStackNavigation>()?.navigate('Notifications')}
+            open={(id, name) => navigation.getParent<CustomerStackNavigation>()?.navigate('CustomerChatRoom', { id, name })} />}
         </Tab.Screen>
         <Tab.Screen
           name="Profile"
