@@ -18,6 +18,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { bookingApi } from '../../../../api/bookingApi';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import Toast from 'react-native-toast-message';
 import { apiErrorMessage } from '../../../../api/apiErrorMessage';
 import { bookingLabel, paymentLabel, bookingStatusLabel, type BookingRecord } from '../../../../types/bookingRecord';
@@ -63,12 +64,13 @@ export default function IncomingOrdersScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<VendorOrdersStackParamList>>();
   const [orders, setOrders] = useState<OrderItem[]>([]);
   const [activeFilter, setActiveFilter] = useState<string>('all');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (isRefresh = false) => {
     const sequence = ++loadSequence.current;
-    setIsLoading(true);
+    isRefresh ? setRefreshing(true) : setIsLoading(true);
     try {
       const records = await bookingApi.listAllBookings('tenant');
       if (sequence !== loadSequence.current) return;
@@ -95,7 +97,7 @@ export default function IncomingOrdersScreen() {
     } catch (error) {
       Toast.show({ type: 'error', text1: apiErrorMessage(error, 'Gagal memuat pesanan. Tarik untuk memuat ulang.') });
     } finally {
-      if (sequence === loadSequence.current) setIsLoading(false);
+      if (sequence === loadSequence.current) isRefresh ? setRefreshing(false) : setIsLoading(false);
     }
   }, []);
 
@@ -312,7 +314,7 @@ export default function IncomingOrdersScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl refreshing={isLoading} onRefresh={load} tintColor="#FF6B00" />
+          <RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor="#FF6B00" />
         }
       >
         {/* Dark Navy Hero Card */}
@@ -418,13 +420,17 @@ export default function IncomingOrdersScreen() {
           scrollEnabled={false}
           contentContainerStyle={styles.ordersListContainer}
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Ionicons name="file-tray-outline" size={48} color="#94A3B8" />
-              <Text style={styles.emptyTitle}>Tidak ada pesanan</Text>
-              <Text style={styles.emptySubtitle}>
-                Pesanan pada kategori ini akan ditampilkan di sini.
-              </Text>
-            </View>
+            isLoading ? (
+              <CapybaraLoader label="Memuat pesanan masuk..." />
+            ) : (
+              <View style={styles.emptyContainer}>
+                <Ionicons name="file-tray-outline" size={48} color="#94A3B8" />
+                <Text style={styles.emptyTitle}>Tidak ada pesanan</Text>
+                <Text style={styles.emptySubtitle}>
+                  Pesanan pada kategori ini akan ditampilkan di sini.
+                </Text>
+              </View>
+            )
           }
         />
       </ScrollView>

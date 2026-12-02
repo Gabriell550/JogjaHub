@@ -1,7 +1,8 @@
 import React from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { VendorServicesStackParamList } from '../../../../navigation/types';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import { useTenantBookings } from '../../dashboard/useTenantBookings';
 
 type Props = NativeStackScreenProps<VendorServicesStackParamList, 'ServiceReviews'>;
@@ -19,7 +20,7 @@ export default function ServiceReviewsScreen({ route }: Props) {
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
       <Text accessibilityRole="header">Ulasan untuk {serviceName}</Text>
       {error && <Text onPress={reload}>Ulasan gagal dimuat. Coba lagi.</Text>}
-      {!reviews && !error && <ActivityIndicator />}
+      {!reviews && !error && <CapybaraLoader label="Memuat ulasan layanan..." />}
       {reviews?.length === 0 && <Text>Belum ada ulasan.</Text>}
       {reviews?.map(review => (
         <View key={review.id}>

@@ -8,7 +8,6 @@ import {
   RefreshControl,
   TouchableOpacity,
   Image,
-  ActivityIndicator,
   StatusBar,
 } from 'react-native';
 import { useNavigation, useFocusEffect, useIsFocused } from '@react-navigation/native';
@@ -41,6 +40,7 @@ import type { RootState } from '../../../../store';
 import { ServicePhoto } from '../../listing/components/ServicePhoto';
 import { StatCard } from '../../statistics/components/StatCard';
 import { getBookingStats, type PeriodKey } from '../../statistics/bookingStats';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 
 type Nav = NativeStackNavigationProp<VendorDashboardStackParamList, 'DashboardHome'>;
 
@@ -108,7 +108,7 @@ const orderDate = new Intl.DateTimeFormat('id-ID', {
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
 
-async function loadFunds() {
+async function loadDisbursedTotal() {
   const ledger = new Map<string, BookingRecord>();
   let page = 1;
   let lastPage: number;
@@ -117,16 +117,14 @@ async function loadFunds() {
     for (const order of data.data) ledger.set(order.uuid, order);
     lastPage = data.meta.last_page;
   } while (page <= lastPage);
-  let held = 0;
-  let paid = 0;
-  let processing = 0;
+  let total = 0;
   for (const order of ledger.values()) {
     const payment = order.payment;
-    if (payment?.fund_status === 'held') held += Number(order.total_amount);
-    if (payment?.fund_status === 'processing') processing += Number(payment.net_amount);
-    if (payment?.fund_status === 'simulated') paid += Number(payment.net_amount);
+    if (payment?.fund_status === 'simulated') {
+      total += Number(payment.net_amount ?? order.total_amount ?? 0);
+    }
   }
-  return { held, paid, processing };
+  return total;
 }
 // ---------- Layar ----------
 export default function VendorDashboardScreen() {
@@ -142,7 +140,7 @@ export default function VendorDashboardScreen() {
     return auth?.businessName ?? auth?.user?.business_name ?? auth?.user?.name ?? 'Vendor';
   });
 
-  const [funds, setFunds] = useState<Awaited<ReturnType<typeof loadFunds>>>();
+  const [disbursedTotal, setDisbursedTotal] = useState<number>();
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -159,14 +157,14 @@ export default function VendorDashboardScreen() {
       const [svcRes, bookRes, fundRes] = await Promise.allSettled([
         vendorApi.listMyServices(),
         bookingApi.listAllBookings('tenant'),
-        loadFunds(),
+        loadDisbursedTotal(),
       ]);
       if (sequence !== loadSequence.current) return;
       if (svcRes.status === 'fulfilled') {
         const raw = svcRes.value.data?.data;
         setServices(Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : []);
       }
-      setFunds(fundRes.status === 'fulfilled' ? fundRes.value : undefined);
+      setDisbursedTotal(fundRes.status === 'fulfilled' ? fundRes.value : undefined);
       setBookingError(bookRes.status === 'rejected');
       if (bookRes.status === 'fulfilled') setBookings(bookRes.value);
       if (svcRes.status === 'rejected' && bookRes.status === 'rejected') {
@@ -215,6 +213,62 @@ export default function VendorDashboardScreen() {
     { key: 'statistik', label: 'Statistik', Icon: BarChart3, bg: '#10B981', bgEnd: '#14B8A6', onPress: goStats },
     { key: 'ulasan', label: 'Ulasan', Icon: Star, bg: '#F59E0B', bgEnd: '#F97316', fillIcon: true, onPress: () => soon('Ulasan') },
   ];
+
+  const fulfilledOrders = recentOrders.filter(order =>
+    order.status === 'awaiting_completion_confirmation' || order.status === 'completed'
+  );
+  const unfulfilledOrders = recentOrders.filter(order =>
+    order.status !== 'awaiting_completion_confirmation' && order.status !== 'completed'
+  );
+
+  function renderOrders(title: string, rows: typeof recentOrders, empty: string) {
+    return <>
+      <SectionHeader title={title} action="Lihat Semua" onPress={goOrders} />
+      {loading ? null : bookingError ? (
+        <EmptyBox text="Pesanan gagal dimuat. Tarik ke bawah untuk coba lagi." />
+      ) : rows.length === 0 ? (
+        <EmptyBox text={empty} />
+      ) : (
+        rows.slice(0, 4).map((o, idx) => {
+          const badge = STATUS_BADGE[o.status] ?? STATUS_BADGE.pending;
+          const title = o.service_name ?? o.service?.name ?? 'Layanan';
+          const customer = o.customer_name ?? o.customer?.name ?? 'Pelanggan';
+          const amount = Number(o.price ?? o.total_amount ?? 0);
+          const listing = services.find(service => service.id === o.service?.id);
+          const photo = getPrimaryPhotoUrl(o.service ?? {}) ?? getPrimaryPhotoUrl(listing ?? {});
+          const photoApiUrl = getServicePhotoApiUrl(photo);
+          return (
+            <TouchableOpacity key={o.uuid ?? o.id ?? String(idx)} style={styles.orderCard} activeOpacity={0.8} onPress={() => tabs?.navigate('Orders', { screen: 'OrderDetail', params: { id: o.uuid }, initial: false })}>
+              <View style={styles.orderIcon}>
+                {photo ? (
+                  <ServicePhoto uri={photoApiUrl ?? photo}
+                    fallbackUri={photoApiUrl ? photo : null}
+                    style={styles.serviceImg} placeholderStyle={styles.photoPlaceholder}
+                    iconSize={24} iconColor={C.brand} />
+                ) : (
+                  <Package size={24} color={C.brand} />
+                )}
+              </View>
+              <View style={{ flex: 1 }}>
+                <View style={styles.orderTop}>
+                  <Text style={styles.orderTitle} numberOfLines={1}>
+                    {title}
+                  </Text>
+                  <View style={[styles.badge, { backgroundColor: badge.bg, borderColor: badge.border }]}>
+                    <Text style={[styles.badgeText, { color: badge.color }]}>{badge.label}</Text>
+                  </View>
+                </View>
+                <Text style={styles.orderMeta} numberOfLines={1}>
+                  {customer} • {o.created_at && Number.isFinite(Date.parse(o.created_at)) ? orderDate.format(new Date(o.created_at)) + ' WIB' : 'Tanggal belum tersedia'}
+                </Text>
+                <Text style={styles.orderPrice}>{formatRupiah(amount)}</Text>
+              </View>
+            </TouchableOpacity>
+          );
+        })
+      )}
+    </>;
+  }
 
   return (
     <View style={styles.screen}>
@@ -284,6 +338,12 @@ export default function VendorDashboardScreen() {
         </View>
 
         <View style={styles.body}>
+          {loading ? (
+            <View style={styles.loadingCard}>
+              <CapybaraLoader label="Memuat dashboard toko..." />
+            </View>
+          ) : (
+          <>
           {/* ===== Kartu pendapatan ===== */}
           <View style={styles.revenueCard}>
             <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
@@ -299,19 +359,16 @@ export default function VendorDashboardScreen() {
             <View style={styles.circleA} />
             <View style={styles.circleB} />
 
-            <Text style={styles.revenueLabel}>DANA DITAHAN · ESCROW DEMO</Text>
+            <Text style={styles.revenueLabel}>DANA SUDAH DICAIRKAN · DEMO</Text>
             <View style={styles.revenueRow}>
               <Text style={styles.revenueAmount} numberOfLines={1} adjustsFontSizeToFit>
-                {hideBalance ? 'Rp ••••••' : funds ? formatRupiah(funds.held) : loading ? 'Memuat…' : 'Gagal dimuat'}
+                {hideBalance ? 'Rp ••••••' : disbursedTotal != null ? formatRupiah(disbursedTotal) : loading ? 'Memuat…' : 'Gagal dimuat'}
               </Text>
               <TouchableOpacity onPress={() => setHideBalance((v) => !v)} hitSlop={10} style={styles.eyeBtn}>
                 {hideBalance ? <EyeOff size={20} color="#FED7AA" /> : <Eye size={20} color="#FED7AA" />}
               </TouchableOpacity>
             </View>
 
-            {!hideBalance && funds && <Text style={styles.actionLabel}>
-              Dalam pencairan {formatRupiah(funds.processing)} · Sudah dicairkan {formatRupiah(funds.paid)}
-            </Text>}
             <View style={styles.revenueActions}>
               {[
                 { key: 'tarik', label: 'Tujuan pencairan', Icon: ArrowDownToLine, onPress: () => tabs?.navigate('Profile', { screen: 'DemoPayoutDestination', initial: false }) },
@@ -328,57 +385,7 @@ export default function VendorDashboardScreen() {
             </View>
           </View>
 
-          {/* ===== Pesanan masuk ===== */}
-          {[
-            { title: 'Pesanan Terbaru', rows: recentOrders.filter(order => !order.tenant_viewed_at), empty: 'Semua pesanan sudah dilihat.' },
-            { title: 'Pesanan Masuk', rows: recentOrders.filter(order => order.tenant_viewed_at), empty: 'Belum ada pesanan yang sudah dilihat.' },
-          ].map(({ title, rows, empty }) => <React.Fragment key={title}>
-          <SectionHeader title={title} action="Lihat Semua" onPress={goOrders} />
-          {loading ? null : bookingError ? (
-            <EmptyBox text="Pesanan gagal dimuat. Tarik ke bawah untuk coba lagi." />
-          ) : rows.length === 0 ? (
-            <EmptyBox text={empty} />
-          ) : (
-            rows.slice(0, 4).map((o, idx) => {
-              const badge = STATUS_BADGE[o.status] ?? STATUS_BADGE.pending;
-              const title = o.service_name ?? o.service?.name ?? 'Layanan';
-              const customer = o.customer_name ?? o.customer?.name ?? 'Pelanggan';
-              const amount = Number(o.price ?? o.total_amount ?? 0);
-              const listing = services.find(service => service.id === o.service?.id);
-              const photo = getPrimaryPhotoUrl(o.service ?? {}) ?? getPrimaryPhotoUrl(listing ?? {});
-              const photoApiUrl = getServicePhotoApiUrl(photo);
-              return (
-                <TouchableOpacity key={o.uuid ?? o.id ?? String(idx)} style={styles.orderCard} activeOpacity={0.8} onPress={() => tabs?.navigate('Orders', { screen: 'OrderDetail', params: { id: o.uuid }, initial: false })}>
-                  <View style={styles.orderIcon}>
-                    {photo ? (
-                      <ServicePhoto uri={photoApiUrl ?? photo}
-                        fallbackUri={photoApiUrl ? photo : null}
-                        style={styles.serviceImg} placeholderStyle={styles.photoPlaceholder}
-                        iconSize={24} iconColor={C.brand} />
-                    ) : (
-                      <Package size={24} color={C.brand} />
-                    )}
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <View style={styles.orderTop}>
-                      <Text style={styles.orderTitle} numberOfLines={1}>
-                        {title}
-                      </Text>
-                      <View style={[styles.badge, { backgroundColor: badge.bg, borderColor: badge.border }]}>
-                        <Text style={[styles.badgeText, { color: badge.color }]}>{badge.label}</Text>
-                      </View>
-                    </View>
-                    <Text style={styles.orderMeta} numberOfLines={1}>
-                      {customer} • {o.created_at && Number.isFinite(Date.parse(o.created_at)) ? orderDate.format(new Date(o.created_at)) + ' WIB' : 'Tanggal belum tersedia'}
-                    </Text>
-                    <Text style={styles.orderPrice}>{formatRupiah(amount)}</Text>
-                  </View>
-                </TouchableOpacity>
-              );
-            })
-          )}
-
-          </React.Fragment>)}
+          {renderOrders('Pesanan Terbaru', unfulfilledOrders, 'Tidak ada pesanan yang belum ditandai siap.')}
 
           {/* ===== Menu cepat ===== */}
           <View style={styles.quickRow}>
@@ -405,9 +412,7 @@ export default function VendorDashboardScreen() {
 
           {/* ===== Statistik ===== */}
           <SectionHeader title="Statistik" action="Lihat Statistik" onPress={goStats} />
-          {loading ? (
-            <ActivityIndicator color={C.brand} style={{ marginVertical: 24 }} />
-          ) : bookingError ? (
+          {bookingError ? (
             <EmptyBox text="Statistik gagal dimuat. Tarik ke bawah untuk coba lagi." />
           ) : <StatCard
             periods={PERIODS}
@@ -424,9 +429,7 @@ export default function VendorDashboardScreen() {
 
           {/* ===== Layanan saya ===== */}
           <SectionHeader title="Layanan Saya" action="Lihat Semua" onPress={goListing} chevron />
-          {loading ? (
-            <ActivityIndicator color={C.brand} style={{ marginVertical: 24 }} />
-          ) : services.length === 0 ? (
+          {services.length === 0 ? (
             <EmptyBox text="Belum ada layanan. Tambahkan lewat menu Layanan." />
           ) : (
             <ScrollView
@@ -458,6 +461,10 @@ export default function VendorDashboardScreen() {
           )}
 
 
+          {renderOrders('Pesanan Masuk', fulfilledOrders, 'Belum ada pesanan yang ditandai siap atau selesai.')}
+
+          </>
+          )}
         </View>
       </ScrollView>
     </View>
@@ -706,7 +713,17 @@ const styles = StyleSheet.create({
   orderMeta: { fontSize: 11, color: C.faint, marginTop: 2, fontWeight: '500' },
   orderPrice: { fontSize: 12, fontWeight: '800', color: C.brandDark, marginTop: 4 },
 
-  // Kosong
+  // Kosong & memuat
+  loadingCard: {
+    backgroundColor: '#fff',
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: C.border,
+    paddingVertical: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadow,
+  },
   emptyBox: { backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: C.border, padding: 20, alignItems: 'center' },
   emptyText: { fontSize: 12, color: C.muted, textAlign: 'center' },
 });

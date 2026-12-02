@@ -4,15 +4,20 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '../../../navigation/types';
 import { bookingApi } from '../../../api/bookingApi';
+import { CapybaraLoader } from '../../../components/CapybaraLoader/CapybaraLoader';
 import { bookingLabel, paymentLabel, type BookingRecord } from '../../../types/bookingRecord';
 
 export default function NotificationsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const reload = () => setAttempt(value => value + 1);
+  const reload = () => {
+    setRefreshing(true);
+    setAttempt(value => value + 1);
+  };
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -23,7 +28,10 @@ export default function NotificationsScreen() {
     }).catch(() => {
       if (active) setError(true);
     }).finally(() => {
-      if (active) setLoading(false);
+      if (active) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     });
     return () => { active = false; };
   }, [attempt]));
@@ -39,10 +47,10 @@ export default function NotificationsScreen() {
     return events.filter(event => event.at || event.key === 'booking').map(event => ({ ...event, booking }));
   }).sort((a, b) => (b.at ?? '').localeCompare(a.at ?? ''));
 
-  return <FlatList data={activity} keyExtractor={item => item.booking.uuid + ':' + item.key} refreshing={loading} onRefresh={reload}
-    contentContainerStyle={{ padding: 16, gap: 12 }}
+  return <FlatList data={activity} keyExtractor={item => item.booking.uuid + ':' + item.key} refreshing={refreshing} onRefresh={reload}
+    contentContainerStyle={{ padding: 16, gap: 12, flexGrow: 1 }}
     ListHeaderComponent={error ? <Text onPress={reload}>Aktivitas gagal dimuat. Coba lagi.</Text> : undefined}
-    ListEmptyComponent={!loading && !error ? <Text>Belum ada aktivitas pesanan.</Text> : undefined}
+    ListEmptyComponent={loading ? <CapybaraLoader fullScreen label="Memuat notifikasi..." /> : !error ? <Text>Belum ada aktivitas pesanan.</Text> : undefined}
     renderItem={({ item }) => <TouchableOpacity accessibilityRole="button" style={{ padding: 14, backgroundColor: 'white', gap: 4 }}
       onPress={() => navigation.navigate('BookingDetail', { id: item.booking.uuid })}>
       <Text style={{ fontWeight: '600' }}>{item.booking.service?.name ?? 'Layanan'} · {bookingLabel(item.booking)}</Text>

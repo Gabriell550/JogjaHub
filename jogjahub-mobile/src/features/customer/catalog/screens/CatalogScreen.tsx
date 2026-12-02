@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -9,6 +9,7 @@ import { colors, typography } from '../../../../constants/theme';
 import { customerColors } from '../../../../constants/theme/customer';
 import type { CustomerStackParamList } from '../../../../navigation/types';
 import CustomerPhoto from '../components/CustomerPhoto';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import { useCatalog, type CatalogCard, type CatalogSort } from '../useCatalog';
 
 type Category = { id: number; name: string; subcategories?: { id: number; name: string }[] };
@@ -133,7 +134,7 @@ export default function CatalogScreen({ hotelCatalog = false }: { hotelCatalog?:
         ListFooterComponent={
           error ? <Pressable style={styles.footerButton} accessibilityRole="button" onPress={retry}>
             <Text style={styles.action}>Layanan gagal dimuat. Coba lagi</Text>
-          </Pressable> : loading ? <ActivityIndicator style={styles.loading} accessibilityLabel="Memuat layanan" color={theme.ink} />
+          </Pressable> : loading ? <CapybaraLoader size={cards.length > 0 ? 'sm' : 'md'} label="Memuat layanan..." />
           : loadMore ? <Pressable style={styles.footerButton} accessibilityRole="button" onPress={loadMore}>
             <Text style={styles.action}>Muat layanan lainnya</Text>
           </Pressable> : undefined

@@ -22,6 +22,7 @@ import Toast from 'react-native-toast-message';
 import { bookingApi } from '../../../../api/bookingApi';
 import OrderDetailsModal from '../components/OrderDetailsModal';
 import ReceiptDecision from '../components/ReceiptDecision';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 
 type CustomerBookingStatus = BookingRecord['status'];
 
@@ -60,18 +61,19 @@ export default function MyBookingsScreen() {
   const navigation = useNavigation<any>();
   const [bookings, setBookings] = useState<CustomerBookingItem[]>([]);
   const [activeFilter, setActiveFilter] = useState('all');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [selectedBookingForDetail, setSelectedBookingForDetail] = useState<CustomerBookingItem | null>(null);
 
   const loadSequence = useRef(0);
   const paymentInProgress = useRef<string | undefined>(undefined);
 
   const fetching = useRef(false);
-  const loadBookings = useCallback(async (silent = false) => {
+  const loadBookings = useCallback(async (silent = false, isRefresh = false) => {
     if (silent && fetching.current) return;
     const request = ++loadSequence.current;
     fetching.current = true;
-    if (!silent) setIsLoading(true);
+    if (!silent) isRefresh ? setRefreshing(true) : setIsLoading(true);
     try {
       const records = await bookingApi.listAllBookings('customer');
       if (request !== loadSequence.current) return;
@@ -105,7 +107,7 @@ export default function MyBookingsScreen() {
     } catch (error) {
       if (!silent && request === loadSequence.current) Toast.show({ type: 'error', text1: apiErrorMessage(error, 'Gagal memuat pesanan. Tarik untuk memuat ulang.') });
     } finally {
-      if (request === loadSequence.current) { fetching.current = false; setIsLoading(false); }
+      if (request === loadSequence.current) { fetching.current = false; isRefresh ? setRefreshing(false) : setIsLoading(false); }
     }
   }, [navigation]);
 
@@ -338,7 +340,7 @@ export default function MyBookingsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl refreshing={isLoading} onRefresh={loadBookings} tintColor="#FF6B00" />
+          <RefreshControl refreshing={refreshing} onRefresh={() => void loadBookings(false, true)} tintColor="#FF6B00" />
         }
       >
         {/* Dark Navy Hero Card */}
@@ -444,13 +446,17 @@ export default function MyBookingsScreen() {
           scrollEnabled={false}
           contentContainerStyle={styles.ordersListContainer}
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Ionicons name="file-tray-outline" size={48} color="#94A3B8" />
-              <Text style={styles.emptyTitle}>Belum ada pesanan</Text>
-              <Text style={styles.emptySubtitle}>
-                Pesanan yang Anda buat akan muncul di sini.
-              </Text>
-            </View>
+            isLoading ? (
+              <CapybaraLoader label="Memuat pesanan kamu..." />
+            ) : (
+              <View style={styles.emptyContainer}>
+                <Ionicons name="file-tray-outline" size={48} color="#94A3B8" />
+                <Text style={styles.emptyTitle}>Belum ada pesanan</Text>
+                <Text style={styles.emptySubtitle}>
+                  Pesanan yang Anda buat akan muncul di sini.
+                </Text>
+              </View>
+            )
           }
         />
       </ScrollView>

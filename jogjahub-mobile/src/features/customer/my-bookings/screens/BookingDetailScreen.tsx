@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import { apiErrorMessage } from '../../../../api/apiErrorMessage';
 import { bookingApi } from '../../../../api/bookingApi';
 import { chatApi } from '../../../../api/chatApi';
 import { colors, radius, typography } from '../../../../constants/theme';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import type { CustomerStackParamList } from '../../../../navigation/types';
 import { bookingLabel, bookingStatusLabel, fundStatusLabel, paymentLabel, type BookingRecord } from '../../../../types/bookingRecord';
 
@@ -72,7 +73,7 @@ export default function BookingDetailScreen({ navigation, route }: Props) {
   };
 
   if (failed) return <Text style={styles.content} onPress={() => setAttempt(value => value + 1)}>Pesanan gagal dimuat. Coba lagi.</Text>;
-  if (booking?.uuid !== id) return <ActivityIndicator accessibilityLabel="Memuat detail pesanan" />;
+  if (booking?.uuid !== id) return <SafeAreaView style={styles.screen}><CapybaraLoader fullScreen label="Memuat detail pesanan..." /></SafeAreaView>;
   const { tenant } = booking.service ?? {};
   const waiting = booking.status === 'awaiting_completion_confirmation';
   const fundStatus = booking.payment?.fund_status;

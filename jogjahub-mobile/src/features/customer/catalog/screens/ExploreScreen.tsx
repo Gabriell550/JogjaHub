@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { categoryApi } from '../../../../api/categoryApi';
@@ -13,6 +13,7 @@ import { customerPhotoUrls } from '../../../../utils/serviceImage';
 import CategoryGrid from '../../home/components/CategoryGrid';
 import VendorCard from '../../home/components/VendorCard';
 import CustomerPhoto from '../components/CustomerPhoto';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import { useCatalog } from '../useCatalog';
 
 type Filter = 'Semua' | 'Toko' | 'Layanan';
@@ -62,6 +63,7 @@ function ExploreResults({ initial, stack }: {
     if (!scrollTarget.current) scroll.current?.scrollTo({ y: 0, animated: true });
   }
   const results = ['Toko', 'Layanan'] as const;
+  const combinedInitialLoading = all && shops.loading && services.loading && !shops.rows.length && !services.cards.length;
   const empty = !services.loading && !shops.loading && !services.error && !shops.error && !shops.rows.length && !services.cards.length;
 
   useEffect(() => {
@@ -136,7 +138,8 @@ function ExploreResults({ initial, stack }: {
         <Ionicons name="arrow-forward-circle" size={32} color={colors.navy} />
       </TouchableOpacity>}
       {all && empty && <Text style={styles.notice}>Tidak ada toko atau layanan yang cocok.</Text>}
-      {results.filter(kind => all || filter === kind).map(kind => {
+      {combinedInitialLoading && <CapybaraLoader label="Memuat toko dan layanan..." />}
+      {!combinedInitialLoading && results.filter(kind => all || filter === kind).map(kind => {
         const isShop = kind === 'Toko';
         const state = isShop ? shops : services;
         const count = isShop ? shops.rows.length : services.cards.length;
@@ -164,7 +167,7 @@ function ExploreResults({ initial, stack }: {
             {count > 0 && <Text accessibilityRole="button" style={styles.action} onPress={() => showFilter(kind)}>Lihat semua</Text>}
           </View>}
           {all && isShop ? <ScrollView showsHorizontalScrollIndicator={false} horizontal contentContainerStyle={styles.row}>{cards}</ScrollView> : <View style={styles.list}>{cards}</View>}
-          {state.loading && <ActivityIndicator accessibilityLabel={'Memuat ' + kind.toLowerCase()} color={colors.primary} />}
+          {state.loading && <CapybaraLoader size={count > 0 ? 'sm' : 'md'} label={'Memuat ' + kind.toLowerCase() + '...'} />}
           {state.error && <Text style={styles.notice} onPress={state.retry}>{kind} gagal dimuat. Coba lagi.</Text>}
           {!all && !count && !state.loading && !state.error && <Text style={styles.notice}>Tidak ada {kind.toLowerCase()} yang cocok.</Text>}
           {!all && state.loadMore && <Text accessibilityRole="button" style={styles.notice} onPress={state.loadMore}>Muat lagi</Text>}

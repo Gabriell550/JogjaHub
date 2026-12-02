@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { apiErrorMessage } from '../../../api/apiErrorMessage';
 import { demoModeLabel, type EscrowPage } from '../../../api/demoEscrowApi';
+import { CapybaraLoader } from '../../../components/CapybaraLoader/CapybaraLoader';
 import { colors, radius, typography } from '../../../constants/theme';
 import type { BookingRecord } from '../../../types/bookingRecord';
 
@@ -47,7 +48,7 @@ export default function DemoEscrowList({ load, emptyMessage, header, renderOrder
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={escrowStyles.content}>
       <Text style={escrowStyles.notice}>{demoModeLabel}</Text>
       {header}
-      {loading && <ActivityIndicator accessibilityLabel="Memuat transaksi demo" />}
+      {loading && <CapybaraLoader size={visible?.data.length ? 'sm' : 'md'} label="Memuat transaksi..." />}
       {error ? <Text accessibilityRole="alert">{error}</Text> : null}
       {visible?.data.map(order => <View key={order.uuid} style={escrowStyles.card}>{renderOrder(order, reload)}</View>)}
       {!loading && !error && visible?.data.length === 0 && <Text>{emptyMessage}</Text>}

@@ -1,7 +1,8 @@
 import React from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { VendorServicesStackParamList } from '../../../../navigation/types';
+import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import { bookingLabel, paymentLabel } from '../../../../types/bookingRecord';
 import { useTenantBookings } from '../../dashboard/useTenantBookings';
 
@@ -16,7 +17,7 @@ export default function ServiceOrdersScreen({ route }: Props) {
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
       <Text accessibilityRole="header">Pesanan untuk {serviceName}</Text>
       {error && <Text onPress={reload}>Pesanan gagal dimuat. Coba lagi.</Text>}
-      {!records && !error && <ActivityIndicator />}
+      {!records && !error && <CapybaraLoader label="Memuat pesanan layanan..." />}
       {orders?.length === 0 && <Text>Belum ada pesanan.</Text>}
       {orders?.map(booking => (
         <View key={booking.uuid}>
