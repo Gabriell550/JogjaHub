@@ -17,7 +17,7 @@ import {
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { apiErrorMessage } from '../../../../api/apiErrorMessage';
-import { bookingLabel, paymentLabel, bookingStatusLabel, type BookingRecord } from '../../../../types/bookingRecord';
+import { bookingLabel, paidReceipt, paymentLabel, bookingStatusLabel, type BookingRecord } from '../../../../types/bookingRecord';
 import Toast from 'react-native-toast-message';
 import { bookingApi } from '../../../../api/bookingApi';
 import OrderDetailsModal from '../components/OrderDetailsModal';
@@ -62,6 +62,7 @@ export default function MyBookingsScreen() {
   const [selectedBookingForDetail, setSelectedBookingForDetail] = useState<CustomerBookingItem | null>(null);
 
   const loadSequence = useRef(0);
+  const paymentInProgress = useRef<string | undefined>(undefined);
 
   const loadBookings = useCallback(async () => {
     const request = ++loadSequence.current;
@@ -69,6 +70,12 @@ export default function MyBookingsScreen() {
     try {
       const records = await bookingApi.listAllBookings('customer');
       if (request !== loadSequence.current) return;
+      const returningBooking = records.find(record => record.uuid === paymentInProgress.current);
+      const receipt = returningBooking && paidReceipt(returningBooking);
+      if (receipt) {
+        paymentInProgress.current = undefined;
+        navigation.navigate('PaymentSuccess', receipt);
+      }
       setBookings(records.map((booking: BookingRecord) => ({
         id: booking.uuid,
         order_code: bookingLabel(booking),
@@ -94,7 +101,7 @@ export default function MyBookingsScreen() {
     } finally {
       if (request === loadSequence.current) setIsLoading(false);
     }
-  }, []);
+  }, [navigation]);
 
   useFocusEffect(
     useCallback(() => {
@@ -102,7 +109,7 @@ export default function MyBookingsScreen() {
       const subscription = AppState.addEventListener('change', state => {
         if (state === 'active') void loadBookings();
       });
-      return () => subscription.remove();
+      return () => { loadSequence.current++; subscription.remove(); };
     }, [loadBookings])
   );
 
@@ -247,7 +254,13 @@ export default function MyBookingsScreen() {
 
             {(item.whatsapp_url || item.payment_url) && <TouchableOpacity
               style={styles.acceptButton}
-              onPress={() => Linking.openURL((item.whatsapp_url || item.payment_url)!).catch(() => Alert.alert('Tautan pembayaran gagal dibuka'))}
+              onPress={() => {
+                paymentInProgress.current = item.id;
+                Linking.openURL((item.whatsapp_url || item.payment_url)!).catch(() => {
+                  if (paymentInProgress.current === item.id) paymentInProgress.current = undefined;
+                  Alert.alert('Tautan pembayaran gagal dibuka');
+                });
+              }}
               activeOpacity={0.88}
             >
               <Ionicons name="card-outline" size={18} color="#FFFFFF" />

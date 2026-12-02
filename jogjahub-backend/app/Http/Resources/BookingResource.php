@@ -28,6 +28,7 @@ class BookingResource extends JsonResource
             'whatsapp_url' => $this->whatsappUrl(),
             'details'    => $this->details,
             'created_at' => $this->created_at,
+            'tenant_viewed_at' => $this->when($request->is('api/v1/tenant/*'), fn () => $this->tenant_viewed_at),
             'fulfilled_at' => $this->fulfilled_at,
             'completed_at' => $this->completed_at,
             'issue_reported_at' => $this->issue_reported_at,

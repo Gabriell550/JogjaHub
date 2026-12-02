@@ -1,4 +1,5 @@
-import React, { useCallback, useId, useMemo, useState } from 'react';
+import { TenantOrderRevision } from '../../orders/TenantOrderRevision';
+import React, { useContext, useRef, useCallback, useId, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -31,6 +32,7 @@ import {
 } from 'lucide-react-native';
 import Toast from 'react-native-toast-message';
 import { vendorApi } from '../../../../api/vendorApi';
+import { demoEscrowApi } from '../../../../api/demoEscrowApi';
 import { bookingApi } from '../../../../api/bookingApi';
 import type { BookingRecord } from '../../../../types/bookingRecord';
 import type { VendorDashboardStackParamList, VendorTabParamList } from '../../../../navigation/types';
@@ -101,22 +103,35 @@ const formatRupiah = (n: number | undefined | null) =>
 
 const formatCount = (value: number) => value.toLocaleString('id-ID');
 
-function getBookingDate(b: Booking): Date | null {
-  const raw = b.booking_date ?? b.date ?? b.created_at;
-  if (!raw) return null;
-  const d = new Date(raw);
-  return isNaN(d.getTime()) ? null : d;
-}
+const orderDate = new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
 
-function formatDate(d: Date | null): string {
-  if (!d) return '-';
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  return `${dd}/${mm}/${d.getFullYear()}`;
+async function loadFunds() {
+  const ledger = new Map<string, BookingRecord>();
+  let page = 1;
+  let lastPage: number;
+  do {
+    const { data } = await demoEscrowApi.earnings(page++);
+    for (const order of data.data) ledger.set(order.uuid, order);
+    lastPage = data.meta.last_page;
+  } while (page <= lastPage);
+  let held = 0;
+  let paid = 0;
+  let processing = 0;
+  for (const order of ledger.values()) {
+    const payment = order.payment;
+    if (payment?.fund_status === 'held') held += Number(order.total_amount);
+    if (payment?.fund_status === 'processing') processing += Number(payment.net_amount);
+    if (payment?.fund_status === 'simulated') paid += Number(payment.net_amount);
+  }
+  return { held, paid, processing };
 }
-
 // ---------- Layar ----------
 export default function VendorDashboardScreen() {
+  const orderRevision = useContext(TenantOrderRevision);
+  const loadSequence = useRef(0);
   const navigation = useNavigation<Nav>();
   const tabs = navigation.getParent<BottomTabNavigationProp<VendorTabParamList>>();
   const focused = useIsFocused();
@@ -127,6 +142,7 @@ export default function VendorDashboardScreen() {
     return auth?.businessName ?? auth?.user?.business_name ?? auth?.user?.name ?? 'Vendor';
   });
 
+  const [funds, setFunds] = useState<Awaited<ReturnType<typeof loadFunds>>>();
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -137,16 +153,20 @@ export default function VendorDashboardScreen() {
   const [bookingError, setBookingError] = useState(false);
 
   const load = useCallback(async (isRefresh = false) => {
+    const sequence = ++loadSequence.current;
     isRefresh ? setRefreshing(true) : setLoading(true);
     try {
-      const [svcRes, bookRes] = await Promise.allSettled([
+      const [svcRes, bookRes, fundRes] = await Promise.allSettled([
         vendorApi.listMyServices(),
         bookingApi.listAllBookings('tenant'),
+        loadFunds(),
       ]);
+      if (sequence !== loadSequence.current) return;
       if (svcRes.status === 'fulfilled') {
         const raw = svcRes.value.data?.data;
         setServices(Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : []);
       }
+      setFunds(fundRes.status === 'fulfilled' ? fundRes.value : undefined);
       setBookingError(bookRes.status === 'rejected');
       if (bookRes.status === 'fulfilled') setBookings(bookRes.value);
       if (svcRes.status === 'rejected' && bookRes.status === 'rejected') {
@@ -158,23 +178,14 @@ export default function VendorDashboardScreen() {
         });
       }
     } finally {
-      isRefresh ? setRefreshing(false) : setLoading(false);
+      if (sequence === loadSequence.current) isRefresh ? setRefreshing(false) : setLoading(false);
     }
   }, []);
 
   useFocusEffect(
     useCallback(() => {
       load();
-    }, [load]),
-  );
-
-  // Estimasi pendapatan = total harga pesanan yang sudah diterima (diproses) atau selesai.
-  const estimatedRevenue = useMemo(
-    () =>
-      bookings
-        .filter((b) => b.status === 'confirmed' || b.status === 'completed')
-        .reduce((sum, b) => sum + Number(b.price ?? b.total_amount ?? 0), 0),
-    [bookings],
+    }, [load, orderRevision]),
   );
 
   const stats = useMemo(() => {
@@ -186,8 +197,7 @@ export default function VendorDashboardScreen() {
 
   const recentOrders = useMemo(() => {
     return [...bookings]
-      .sort((a, b) => (getBookingDate(b)?.getTime() ?? 0) - (getBookingDate(a)?.getTime() ?? 0))
-      .slice(0, 4);
+      .sort((a, b) => Date.parse(b.created_at ?? '') - Date.parse(a.created_at ?? '') || b.id - a.id);
   }, [bookings]);
 
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -289,19 +299,22 @@ export default function VendorDashboardScreen() {
             <View style={styles.circleA} />
             <View style={styles.circleB} />
 
-            <Text style={styles.revenueLabel}>ESTIMASI PENDAPATAN</Text>
+            <Text style={styles.revenueLabel}>DANA DITAHAN · ESCROW DEMO</Text>
             <View style={styles.revenueRow}>
               <Text style={styles.revenueAmount} numberOfLines={1} adjustsFontSizeToFit>
-                {hideBalance ? 'Rp ••••••' : formatRupiah(estimatedRevenue)}
+                {hideBalance ? 'Rp ••••••' : funds ? formatRupiah(funds.held) : loading ? 'Memuat…' : 'Gagal dimuat'}
               </Text>
               <TouchableOpacity onPress={() => setHideBalance((v) => !v)} hitSlop={10} style={styles.eyeBtn}>
                 {hideBalance ? <EyeOff size={20} color="#FED7AA" /> : <Eye size={20} color="#FED7AA" />}
               </TouchableOpacity>
             </View>
 
+            {!hideBalance && funds && <Text style={styles.actionLabel}>
+              Dalam pencairan {formatRupiah(funds.processing)} · Sudah dicairkan {formatRupiah(funds.paid)}
+            </Text>}
             <View style={styles.revenueActions}>
               {[
-                { key: 'tarik', label: 'Tarik', Icon: ArrowDownToLine, onPress: () => soon('Tarik saldo') },
+                { key: 'tarik', label: 'Tujuan pencairan', Icon: ArrowDownToLine, onPress: () => tabs?.navigate('Profile', { screen: 'DemoPayoutDestination', initial: false }) },
                 { key: 'riwayat', label: 'Riwayat', Icon: History, onPress: goHistory },
                 { key: 'pesanan', label: 'Pesanan', Icon: Package, onPress: goOrders },
               ].map(({ key, label, Icon, onPress }) => (
@@ -314,6 +327,58 @@ export default function VendorDashboardScreen() {
               ))}
             </View>
           </View>
+
+          {/* ===== Pesanan masuk ===== */}
+          {[
+            { title: 'Pesanan Terbaru', rows: recentOrders.filter(order => !order.tenant_viewed_at), empty: 'Semua pesanan sudah dilihat.' },
+            { title: 'Pesanan Masuk', rows: recentOrders.filter(order => order.tenant_viewed_at), empty: 'Belum ada pesanan yang sudah dilihat.' },
+          ].map(({ title, rows, empty }) => <React.Fragment key={title}>
+          <SectionHeader title={title} action="Lihat Semua" onPress={goOrders} />
+          {loading ? null : bookingError ? (
+            <EmptyBox text="Pesanan gagal dimuat. Tarik ke bawah untuk coba lagi." />
+          ) : rows.length === 0 ? (
+            <EmptyBox text={empty} />
+          ) : (
+            rows.slice(0, 4).map((o, idx) => {
+              const badge = STATUS_BADGE[o.status] ?? STATUS_BADGE.pending;
+              const title = o.service_name ?? o.service?.name ?? 'Layanan';
+              const customer = o.customer_name ?? o.customer?.name ?? 'Pelanggan';
+              const amount = Number(o.price ?? o.total_amount ?? 0);
+              const listing = services.find(service => service.id === o.service?.id);
+              const photo = getPrimaryPhotoUrl(o.service ?? {}) ?? getPrimaryPhotoUrl(listing ?? {});
+              const photoApiUrl = getServicePhotoApiUrl(photo);
+              return (
+                <TouchableOpacity key={o.uuid ?? o.id ?? String(idx)} style={styles.orderCard} activeOpacity={0.8} onPress={() => tabs?.navigate('Orders', { screen: 'OrderDetail', params: { id: o.uuid }, initial: false })}>
+                  <View style={styles.orderIcon}>
+                    {photo ? (
+                      <ServicePhoto uri={photoApiUrl ?? photo}
+                        fallbackUri={photoApiUrl ? photo : null}
+                        style={styles.serviceImg} placeholderStyle={styles.photoPlaceholder}
+                        iconSize={24} iconColor={C.brand} />
+                    ) : (
+                      <Package size={24} color={C.brand} />
+                    )}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <View style={styles.orderTop}>
+                      <Text style={styles.orderTitle} numberOfLines={1}>
+                        {title}
+                      </Text>
+                      <View style={[styles.badge, { backgroundColor: badge.bg, borderColor: badge.border }]}>
+                        <Text style={[styles.badgeText, { color: badge.color }]}>{badge.label}</Text>
+                      </View>
+                    </View>
+                    <Text style={styles.orderMeta} numberOfLines={1}>
+                      {customer} • {o.created_at && Number.isFinite(Date.parse(o.created_at)) ? orderDate.format(new Date(o.created_at)) + ' WIB' : 'Tanggal belum tersedia'}
+                    </Text>
+                    <Text style={styles.orderPrice}>{formatRupiah(amount)}</Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            })
+          )}
+
+          </React.Fragment>)}
 
           {/* ===== Menu cepat ===== */}
           <View style={styles.quickRow}>
@@ -392,51 +457,7 @@ export default function VendorDashboardScreen() {
             </ScrollView>
           )}
 
-          {/* ===== Pesanan masuk ===== */}
-          <SectionHeader title="Pesanan masuk" action="Lihat Semua" onPress={goOrders} />
-          {loading ? null : bookingError ? (
-            <EmptyBox text="Pesanan gagal dimuat. Tarik ke bawah untuk coba lagi." />
-          ) : recentOrders.length === 0 ? (
-            <EmptyBox text="Belum ada pesanan masuk." />
-          ) : (
-            recentOrders.map((o, idx) => {
-              const badge = STATUS_BADGE[o.status] ?? STATUS_BADGE.pending;
-              const title = o.service_name ?? o.service?.name ?? 'Layanan';
-              const customer = o.customer_name ?? o.customer?.name ?? 'Pelanggan';
-              const amount = Number(o.price ?? o.total_amount ?? 0);
-              const listing = services.find(service => service.id === o.service?.id);
-              const photo = getPrimaryPhotoUrl(o.service ?? {}) ?? getPrimaryPhotoUrl(listing ?? {});
-              const photoApiUrl = getServicePhotoApiUrl(photo);
-              return (
-                <TouchableOpacity key={o.uuid ?? o.id ?? String(idx)} style={styles.orderCard} activeOpacity={0.8} onPress={goOrders}>
-                  <View style={styles.orderIcon}>
-                    {photo ? (
-                      <ServicePhoto uri={photoApiUrl ?? photo}
-                        fallbackUri={photoApiUrl ? photo : null}
-                        style={styles.serviceImg} placeholderStyle={styles.photoPlaceholder}
-                        iconSize={24} iconColor={C.brand} />
-                    ) : (
-                      <Package size={24} color={C.brand} />
-                    )}
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <View style={styles.orderTop}>
-                      <Text style={styles.orderTitle} numberOfLines={1}>
-                        {title}
-                      </Text>
-                      <View style={[styles.badge, { backgroundColor: badge.bg, borderColor: badge.border }]}>
-                        <Text style={[styles.badgeText, { color: badge.color }]}>{badge.label}</Text>
-                      </View>
-                    </View>
-                    <Text style={styles.orderMeta} numberOfLines={1}>
-                      {customer} • {formatDate(getBookingDate(o))}
-                    </Text>
-                    <Text style={styles.orderPrice}>{formatRupiah(amount)}</Text>
-                  </View>
-                </TouchableOpacity>
-              );
-            })
-          )}
+
         </View>
       </ScrollView>
     </View>

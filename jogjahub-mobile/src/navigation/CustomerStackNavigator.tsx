@@ -8,6 +8,7 @@ import NotificationsScreen from '../features/shared/notifications/NotificationsS
 import BookingScreen from '../features/customer/booking/screens/BookingScreen';
 import BookingDetailScreen from '../features/customer/my-bookings/screens/BookingDetailScreen';
 import BookingConfirmationScreen from '../features/customer/booking/screens/BookingConfirmationScreen';
+import PaymentSuccessScreen from '../features/customer/booking/screens/PaymentSuccessScreen';
 import HotelBookingScreen from '../features/customer/hotel/screens/HotelBookingScreen';
 import BeautyStyleScreen from '../features/customer/beauty/screens/BeautyStyleScreen';
 import CatalogScreen from '../features/customer/catalog/screens/CatalogScreen';
@@ -42,6 +43,7 @@ export function CustomerStackNavigator() {
       <Stack.Screen name="ServiceDetail" component={CustomerServiceDetailScreen} />
       <Stack.Screen name="VendorDetail" component={VendorDetailScreen} />
       <Stack.Screen name="Booking" component={BookingScreen} />
+      <Stack.Screen name="PaymentSuccess" component={PaymentSuccessScreen} />
       <Stack.Screen name="BookingDetail" component={BookingDetailScreen} options={{ headerShown: true, title: 'Detail Pesanan' }} />
       <Stack.Screen
         name="BookingConfirmation"

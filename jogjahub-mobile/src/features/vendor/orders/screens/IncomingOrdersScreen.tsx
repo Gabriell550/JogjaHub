@@ -1,4 +1,5 @@
-import React, { useCallback, useState } from 'react';
+import { TenantOrderRevision } from '../../orders/TenantOrderRevision';
+import React, { useContext, useRef, useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -55,6 +56,8 @@ const FILTERS = [
 ];
 
 export default function IncomingOrdersScreen() {
+  const orderRevision = useContext(TenantOrderRevision);
+  const loadSequence = useRef(0);
   const navigation = useNavigation<NativeStackNavigationProp<VendorOrdersStackParamList>>();
   const [orders, setOrders] = useState<OrderItem[]>([]);
   const [activeFilter, setActiveFilter] = useState<string>('all');
@@ -62,14 +65,16 @@ export default function IncomingOrdersScreen() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    const sequence = ++loadSequence.current;
     setIsLoading(true);
     try {
       const records = await bookingApi.listAllBookings('tenant');
+      if (sequence !== loadSequence.current) return;
       setOrders(records.map(booking => ({
         id: String(booking.id),
         uuid: booking.uuid,
         order_code: bookingLabel(booking),
-        time_ago: booking.created_at ? new Date(booking.created_at).toLocaleDateString('id-ID') : '',
+        time_ago: booking.created_at ? new Date(booking.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WIB' : '',
         customer_name: booking.customer?.name ?? 'Pelanggan',
         customer_university: '',
         customer_avatar: booking.customer?.avatar_url ?? '',
@@ -86,14 +91,14 @@ export default function IncomingOrdersScreen() {
     } catch (error) {
       Toast.show({ type: 'error', text1: apiErrorMessage(error, 'Gagal memuat pesanan. Tarik untuk memuat ulang.') });
     } finally {
-      setIsLoading(false);
+      if (sequence === loadSequence.current) setIsLoading(false);
     }
   }, []);
 
   useFocusEffect(
     useCallback(() => {
       load();
-    }, [load])
+    }, [load, orderRevision])
   );
 
   const handleUpdateStatus = async (item: OrderItem, newStatus: 'confirmed' | 'cancelled') => {

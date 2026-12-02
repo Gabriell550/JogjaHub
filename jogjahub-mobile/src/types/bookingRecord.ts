@@ -2,6 +2,7 @@ export interface BookingRecord {
   id: number;
   uuid: string;
   status: 'pending' | 'confirmed' | 'awaiting_completion_confirmation' | 'completed' | 'cancelled';
+  tenant_viewed_at?: string | null;
   fulfilled_at?: string | null;
   completed_at?: string | null;
   issue_reported_at?: string | null;
@@ -34,6 +35,8 @@ export interface BookingRecord {
     expires_at?: string;
     paid_at?: string;
     fund_status?: DemoFundStatus | null;
+    platform_fee?: number | string | null;
+    net_amount?: number | string | null;
     payout_destination?: string | null;
     payout_waiting_for_destination?: boolean;
   };
@@ -68,4 +71,15 @@ export function paymentLabel(booking: BookingRecord) {
   if (booking.whatsapp_url) return 'Transaksi via WhatsApp';
   if (booking.payment?.status === 'pending') return 'Menunggu pembayaran';
   return 'Status pembayaran belum tersedia';
+}
+
+export function paidReceipt(booking: BookingRecord) {
+  if (booking.payment?.status !== 'paid' || booking.status === 'cancelled') return;
+  return {
+    orderCode: bookingLabel(booking),
+    serviceName: booking.service?.name ?? 'Layanan',
+    vendorName: booking.service?.tenant?.business_name,
+    amount: booking.total_amount ?? undefined,
+    demo: !!booking.payment.fund_status,
+  };
 }

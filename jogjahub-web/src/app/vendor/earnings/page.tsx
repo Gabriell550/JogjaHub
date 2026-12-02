@@ -32,7 +32,11 @@ export default function VendorEarnings() {
                     <Link className={linkClass} href={`${ROUTES.vendorOrders}/${booking.uuid}`}>{bookingCode(booking.id)}</Link>
                     {booking.service?.name && <p className="break-words text-sm">{booking.service.name}</p>}
                   </div>
-                  <p className="font-bold">{rupiah(booking.total_amount)}</p>
+                  <div className="text-sm">
+                    <p className="font-bold">Total pembayaran {rupiah(booking.total_amount)}</p>
+                    {booking.payment?.platform_fee != null && <p>Komisi platform {rupiah(booking.payment.platform_fee)}</p>}
+                    {booking.payment?.net_amount != null && <p>Pencairan bersih {rupiah(booking.payment.net_amount)}</p>}
+                  </div>
                   <div className="text-sm sm:text-right">
                     <p className="font-semibold">{booking.payment?.fund_status ? fundStatusLabels[booking.payment.fund_status] : paymentLabel(booking.payment?.status)}</p>
                     {booking.payment?.payout_destination && <p className="mt-1 break-words">Tujuan · {booking.payment.payout_destination}</p>}

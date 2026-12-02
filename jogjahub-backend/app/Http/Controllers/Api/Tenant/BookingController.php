@@ -40,7 +40,12 @@ class BookingController extends Controller
             return response()->json(['success' => false, 'message' => 'Tidak diizinkan'], 403);
         }
 
+        if ($booking->tenant_viewed_at === null) {
+            Booking::whereKey($booking->id)->whereNull('tenant_viewed_at')->update(['tenant_viewed_at' => now()]);
+        }
+
         $escrow->reconcile(Booking::whereKey($booking->id));
+        $booking->refresh();
         $booking->load(['customer:id,name,email,phone', 'service:id,name', 'slot', 'slots', 'review', 'payment']);
 
         if ($booking->issue_reported_at && !$booking->payment?->fund_status) {
