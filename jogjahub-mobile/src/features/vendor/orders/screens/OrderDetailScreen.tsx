@@ -3,7 +3,7 @@ import { Alert, View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, Act
 import { useFocusEffect, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { Bell, X, CheckCircle2 } from 'lucide-react-native';
 import { colors, typography, spacing, radius } from '../../../../constants/theme';
-import { bookingLabel, bookingStatusLabel, fundStatusLabel, paymentLabel, type BookingRecord } from '../../../../types/bookingRecord';
+import { bookingLabel, fulfillmentLabel, bookingStatusLabel, fundStatusLabel, paymentLabel, type BookingRecord } from '../../../../types/bookingRecord';
 import { apiErrorMessage } from '../../../../api/apiErrorMessage';
 import { bookingApi } from '../../../../api/bookingApi';
 import Toast from 'react-native-toast-message';
@@ -39,7 +39,7 @@ export default function OrderDetailScreen() {
   if (error) return <Text style={styles.content} onPress={() => setAttempt(value => value + 1)}>Pesanan gagal dimuat. Coba lagi.</Text>;
   if (!booking || booking.uuid !== id) return <View style={styles.screen}><CapybaraLoader fullScreen label="Memuat rincian pesanan..." /></View>;
   const fundStatus = booking.payment?.fund_status;
-  const fulfillLabel = booking.demo_pickup ? 'Siap diambil' : 'Selesai dikerjakan';
+  const fulfillLabel = fulfillmentLabel(booking);
 
   const handleDecision = async (status: 'confirmed' | 'cancelled') => {
     setProcessing(status === 'confirmed' ? 'accept' : 'reject');
@@ -154,14 +154,14 @@ export default function OrderDetailScreen() {
         </>}
         {booking.status === 'confirmed' && (booking.can_mark_fulfilled ?
           <TouchableOpacity accessibilityRole="button" style={styles.acceptButton} disabled={processing !== null}
-            onPress={() => Alert.alert(fulfillLabel, booking.demo_pickup ? 'Pastikan pesanan sudah siap diambil.' : 'Pastikan layanan sudah diberikan kepada pelanggan.', [
+            onPress={() => Alert.alert(fulfillLabel, 'Pelanggan akan diminta mengonfirmasi penerimaan pesanan.', [
               { text: 'Batal', style: 'cancel' },
               { text: fulfillLabel, onPress: () => void markFulfilled() },
             ])}>
             <Text style={styles.acceptButtonText}>{processing === 'fulfill' ? 'Memproses…' : fulfillLabel}</Text>
           </TouchableOpacity> : <Text>Tandai selesai tersedia setelah jadwal layanan berakhir.</Text>)}
         {booking.status === 'pending' && <View style={styles.actionRow}>
-          <TouchableOpacity
+          {!fundStatus && <TouchableOpacity
             style={styles.rejectButton}
             onPress={() => handleDecision('cancelled')}
             disabled={processing !== null}
@@ -174,7 +174,7 @@ export default function OrderDetailScreen() {
                 <Text style={styles.rejectButtonText}>Tolak</Text>
               </>
             )}
-          </TouchableOpacity>
+          </TouchableOpacity>}
           <TouchableOpacity
             style={styles.acceptButton}
             onPress={() => handleDecision('confirmed')}

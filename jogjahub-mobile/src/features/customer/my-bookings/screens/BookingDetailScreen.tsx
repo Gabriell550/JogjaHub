@@ -9,7 +9,7 @@ import { chatApi } from '../../../../api/chatApi';
 import { colors, radius, typography } from '../../../../constants/theme';
 import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import type { CustomerStackParamList } from '../../../../navigation/types';
-import { bookingLabel, bookingStatusLabel, fundStatusLabel, paymentLabel, type BookingRecord } from '../../../../types/bookingRecord';
+import { bookingLabel, customerOrderStatus, fulfillmentLabel, fundStatusLabel, paymentLabel, type BookingRecord } from '../../../../types/bookingRecord';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'BookingDetail'>;
 
@@ -86,13 +86,13 @@ export default function BookingDetailScreen({ navigation, route }: Props) {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         <Text style={styles.title}>{booking.service?.name ?? 'Layanan'}</Text>
         <Text>{[bookingLabel(booking), tenant?.business_name].filter(Boolean).join(' · ')}</Text>
-        <Text style={styles.heading}>{booking.demo_pickup && waiting ? 'Siap diambil' : bookingStatusLabel[booking.status]}</Text>
+        <Text style={styles.heading}>{customerOrderStatus(booking)}</Text>
         <Text>{paymentLabel(booking)}</Text>
         {fundStatus && <Text>Dana demo · {fundStatusLabel[fundStatus]}</Text>}
         <Text>Rp {Number(booking.total_amount ?? booking.service?.price ?? 0).toLocaleString('id-ID')}</Text>
         {!!booking.check_in_date && <Text>Check-in {booking.check_in_date} · Check-out {booking.check_out_date}</Text>}
         {!!booking.slot && <Text>Jadwal {booking.slot.slot_date.slice(0, 10)} · {booking.slot.start_time.slice(0, 5)} WIB</Text>}
-        {!!booking.fulfilled_at && <Text>{booking.demo_pickup ? 'Siap diambil' : 'Selesai dikerjakan'} pada {formatTime(booking.fulfilled_at)}</Text>}
+        {!!booking.fulfilled_at && <Text>{fulfillmentLabel(booking)} pada {formatTime(booking.fulfilled_at)}</Text>}
         {!!booking.completed_at && <Text>Pesanan diterima pada {formatTime(booking.completed_at)}</Text>}
         {!!booking.issue_reported_at && <View style={styles.issue}>
           <Text style={styles.heading}>{fundStatus ? (openIssue ? 'Menunggu penanganan admin' : 'Kendala diselesaikan') : (waiting ? 'Kendala dilaporkan' : 'Riwayat kendala')}</Text>
@@ -101,7 +101,7 @@ export default function BookingDetailScreen({ navigation, route }: Props) {
           {!!booking.issue_resolution && <Text>{booking.issue_resolution}</Text>}
         </View>}
         {booking.status === 'confirmed' && <Text style={styles.hint}>
-          {booking.demo_pickup ? 'Menunggu toko menandai pesanan siap diambil.' : 'Menunggu toko menandai pesanan selesai dikerjakan.'}
+          {'Tenant sedang memproses pesananmu.'}
         </Text>}
         {waiting && !(fundStatus && openIssue) && (
           <Action label="Pesanan diterima" disabled={saving} onPress={() => Alert.alert(

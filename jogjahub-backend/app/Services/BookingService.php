@@ -141,16 +141,10 @@ class BookingService
                 ? (int) $service->price * $nights
                 : (int) $service->price;
 
-            if ($isDemoEscrow) {
-                // Validasi nominal pembayaran demo harus cocok dengan harga layanan
-                if (isset($data['demo_expected_amount']) && (int) $data['demo_expected_amount'] !== $amount) {
-                    throw ValidationException::withMessages([
-                        'demo_expected_amount' => ['Jumlah pembayaran tidak sesuai dengan harga layanan.'],
-                    ]);
-                }
-
-                // Demo escrow: booking langsung confirmed & dana ditahan (held)
-                $booking->update(['status' => BookingStatus::CONFIRMED->value]);
+            if ($isDemoEscrow && isset($data['demo_expected_amount']) && (int) $data['demo_expected_amount'] !== $amount) {
+                throw ValidationException::withMessages([
+                    'demo_expected_amount' => ['Jumlah pembayaran tidak sesuai dengan harga layanan.'],
+                ]);
             }
 
             // Buat record payment — demo escrow langsung paid + held; transfer manual pending
@@ -351,7 +345,7 @@ class BookingService
     {
         DB::transaction(function () use ($booking) {
             $booking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
-            if ($booking->status !== BookingStatus::PENDING->value) {
+            if ($booking->status !== BookingStatus::PENDING->value || $booking->payment?->fund_status !== null) {
                 throw ValidationException::withMessages(['status' => ['Pesanan tidak bisa dibatalkan.']]);
             }
             // Release semua slot yang dikunci booking ini via pivot booking_slots

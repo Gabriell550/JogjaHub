@@ -93,14 +93,15 @@ export default function ChatRoom({ role, id, initialDraft = '' }: { role: ChatRo
       <FlatList data={messages} inverted keyExtractor={item => String(item.id)} contentContainerStyle={styles.list}
         ListFooterComponent={page < lastPage ? <Text onPress={loadOlder}>Muat pesan sebelumnya</Text> : undefined}
         renderItem={({ item }) => <View style={[styles.bubble, item.is_mine && styles.own]}>
-          <Text>{item.body}</Text>
-          <Text style={styles.time}>{new Date(item.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</Text>
+          <Text selectable style={styles.message}>{item.body}</Text>
+          <Text style={styles.time}>{new Date(item.created_at).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}{item.is_mine ? (item.read_at ? ' · Dibaca' : ' · Terkirim') : ''}</Text>
         </View>} />
       )}
       <View style={styles.composer}>
         <TextInput accessibilityLabel="Tulis pesan" placeholder="Tulis pesan" value={draft} onChangeText={setDraft} editable={!sending}
           maxLength={2000} multiline style={styles.input} />
-        <TouchableOpacity accessibilityRole="button" disabled={sending || !draft.trim()} onPress={send}>
+        <TouchableOpacity accessibilityRole="button" disabled={sending || !draft.trim()} onPress={send}
+          style={[styles.sendButton, (sending || !draft.trim()) && styles.inactive]}>
           <Text style={styles.send}>{sending ? 'Mengirim...' : 'Kirim'}</Text>
         </TouchableOpacity>
       </View>
@@ -111,11 +112,14 @@ export default function ChatRoom({ role, id, initialDraft = '' }: { role: ChatRo
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
   list: { padding: 16, gap: 10 },
-  bubble: { alignSelf: 'flex-start', maxWidth: '85%', borderRadius: radius.md, backgroundColor: colors.surfaceContainerHigh, padding: 12 },
-  own: { alignSelf: 'flex-end', backgroundColor: colors.primaryFixed },
+  bubble: { alignSelf: 'flex-start', maxWidth: '85%', borderRadius: radius.md, borderBottomLeftRadius: 4, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DFE5F0', padding: 12 },
+  own: { alignSelf: 'flex-end', borderBottomLeftRadius: radius.md, borderBottomRightRadius: 4, backgroundColor: '#FFF0E6', borderColor: '#EFD7C4' },
+  message: { fontSize: 15, lineHeight: 21, color: colors.onSurface },
   time: { color: colors.onSurfaceVariant, fontSize: 12, marginTop: 4 },
   composer: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, backgroundColor: colors.surfaceContainerLowest },
-  input: { flex: 1, minHeight: 44, maxHeight: 120, padding: 8, color: colors.onSurface },
+  input: { flex: 1, minHeight: 46, maxHeight: 120, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, backgroundColor: '#EFF3FA', color: colors.onSurface },
   notice: { padding: 12, color: colors.error },
-  send: { color: colors.primary, padding: 8 },
+  sendButton: { minHeight: 46, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 22, backgroundColor: '#A04100' },
+  inactive: { backgroundColor: '#65717C' },
+  send: { color: 'white', fontWeight: '700' },
 });

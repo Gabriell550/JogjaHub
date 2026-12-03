@@ -21,7 +21,7 @@ import { bookingApi } from '../../../../api/bookingApi';
 import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import Toast from 'react-native-toast-message';
 import { apiErrorMessage } from '../../../../api/apiErrorMessage';
-import { bookingLabel, paymentLabel, bookingStatusLabel, type BookingRecord } from '../../../../types/bookingRecord';
+import { bookingLabel, fulfillmentLabel, paymentLabel, bookingStatusLabel, type BookingRecord } from '../../../../types/bookingRecord';
 import type { VendorOrdersStackParamList } from '../../../../navigation/types';
 
 type BookingStatus = BookingRecord['status'];
@@ -44,7 +44,8 @@ interface OrderItem {
   status: BookingStatus;
   hasIssue: boolean;
   canMarkFulfilled: boolean;
-  pickup: boolean;
+  fulfillLabel: string;
+  escrow: boolean;
   custom_note?: string;
   estimate_arrival?: string;
 }
@@ -92,7 +93,8 @@ export default function IncomingOrdersScreen() {
         status: booking.status,
         hasIssue: !!booking.issue_reported_at && !booking.issue_resolved_at,
         canMarkFulfilled: !!booking.can_mark_fulfilled,
-        pickup: !!booking.demo_pickup,
+        fulfillLabel: fulfillmentLabel(booking),
+        escrow: !!booking.payment?.fund_status,
       })));
     } catch (error) {
       Toast.show({ type: 'error', text1: apiErrorMessage(error, 'Gagal memuat pesanan. Tarik untuk memuat ulang.') });
@@ -237,14 +239,14 @@ export default function IncomingOrdersScreen() {
         {/* Action Buttons Row */}
         {item.status === 'pending' && (
           <View style={styles.actionsRow}>
-            <TouchableOpacity
+            {!item.escrow && <TouchableOpacity
               style={[styles.rejectButton, isUpdating && { opacity: 0.6 }]}
               onPress={() => confirmReject(item)}
               disabled={isUpdating}
               activeOpacity={0.8}
             >
               <Text style={styles.rejectButtonText}>Tolak</Text>
-            </TouchableOpacity>
+            </TouchableOpacity>}
 
             <TouchableOpacity
               style={[styles.acceptButton, isUpdating && { opacity: 0.6 }]}
@@ -266,10 +268,10 @@ export default function IncomingOrdersScreen() {
 
         {item.status === 'confirmed' && item.canMarkFulfilled && (
           <TouchableOpacity accessibilityRole="button" style={styles.acceptButton} disabled={updatingId !== null}
-            onPress={() => Alert.alert(item.pickup ? 'Pesanan siap diambil?' : 'Pesanan sudah selesai?',
+            onPress={() => Alert.alert(item.fulfillLabel,
               'Pelanggan akan diminta mengonfirmasi penerimaan pesanan.',
               [{ text: 'Batal', style: 'cancel' }, { text: 'Konfirmasi', onPress: () => void handleUpdateStatus(item, 'fulfilled') }])}>
-            <Text style={styles.acceptButtonText}>{isUpdating ? 'Memproses…' : item.pickup ? 'Siap diambil' : 'Tandai selesai'}</Text>
+            <Text style={styles.acceptButtonText}>{isUpdating ? 'Memproses…' : item.fulfillLabel}</Text>
           </TouchableOpacity>
         )}
         {(item.status === 'confirmed' || item.status === 'awaiting_completion_confirmation' || item.status === 'completed') && (

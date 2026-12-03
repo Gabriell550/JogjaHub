@@ -7,7 +7,7 @@ type Data<T> = { data: T };
 export interface Conversation {
   id: number;
   customer: Participant;
-  tenant: Participant;
+  tenant: Participant & { categories?: string[] };
   latest_message?: { body: string; created_at: string };
   unread_count: number;
 }

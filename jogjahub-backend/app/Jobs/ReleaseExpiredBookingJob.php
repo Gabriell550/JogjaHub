@@ -63,6 +63,9 @@ class ReleaseExpiredBookingJob implements ShouldQueue
             // Double-check payment status — kalau Xendit sudah kirim paid tapi booking
             // belum diupdate karena race condition, jangan batalkan!
             $payment = $booking->payment()->lockForUpdate()->first();
+            if ($payment?->fund_status !== null) {
+                return;
+            }
             if ($payment && $payment->status === 'paid') {
                 Log::warning("ReleaseExpiredBookingJob: payment sudah paid tapi booking masih pending. Fix booking.");
                 $booking->update(['status' => BookingStatus::CONFIRMED->value]);

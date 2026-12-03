@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   Image,
   RefreshControl,
-  ScrollView,
   Alert,
   Linking,
   AppState,
@@ -17,7 +16,7 @@ import {
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { apiErrorMessage } from '../../../../api/apiErrorMessage';
-import { bookingLabel, paidReceipt, paymentLabel, fundStatusLabel, bookingStatusLabel, type BookingRecord } from '../../../../types/bookingRecord';
+import { bookingLabel, paidReceipt, paymentLabel, fundStatusLabel, customerOrderStatus, fulfillmentLabel, type BookingRecord } from '../../../../types/bookingRecord';
 import Toast from 'react-native-toast-message';
 import { bookingApi } from '../../../../api/bookingApi';
 import OrderDetailsModal from '../components/OrderDetailsModal';
@@ -30,7 +29,6 @@ interface CustomerBookingItem {
   record: BookingRecord;
   id: string;
   order_code: string;
-  time_ago: string;
   vendor_name: string;
   vendor_category: string;
   vendor_avatar: string;
@@ -40,7 +38,6 @@ interface CustomerBookingItem {
   schedule_time: string;
   location_detail: string;
   payment_status: string;
-  package_type: string;
   status: CustomerBookingStatus;
   custom_note?: string;
   payment_url?: string;
@@ -48,20 +45,18 @@ interface CustomerBookingItem {
   hasIssue: boolean;
 }
 
-const FILTERS = [
-  { key: 'all', label: 'Semua' },
-  { key: 'pending', label: 'Perlu Diproses' },
-  { key: 'confirmed', label: 'Jadwal Mendatang' },
-  { key: 'awaiting_completion_confirmation', label: 'Menunggu selesai' },
-  { key: 'completed', label: 'Selesai' },
-  { key: 'cancelled', label: 'Dibatalkan' },
-];
+const filters = { active: 'Berlangsung', completed: 'Selesai', cancelled: 'Dibatalkan' } as const;
+type Filter = keyof typeof filters;
 
+function group(status: CustomerBookingStatus): Filter {
+  return status === 'completed' || status === 'cancelled' ? status : 'active';
+}
 export default function MyBookingsScreen() {
   const navigation = useNavigation<any>();
   const [bookings, setBookings] = useState<CustomerBookingItem[]>([]);
-  const [activeFilter, setActiveFilter] = useState('all');
+  const [activeFilter, setActiveFilter] = useState<Filter>('active');
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [selectedBookingForDetail, setSelectedBookingForDetail] = useState<CustomerBookingItem | null>(null);
 
@@ -83,11 +78,11 @@ export default function MyBookingsScreen() {
         paymentInProgress.current = undefined;
         navigation.navigate('PaymentSuccess', receipt);
       }
+      setLoadError('');
       setBookings(records.map((booking: BookingRecord) => ({
         record: booking,
         id: booking.uuid,
         order_code: bookingLabel(booking),
-        time_ago: booking.created_at ? new Date(booking.created_at).toLocaleDateString('id-ID') : '',
         vendor_name: booking.service?.tenant?.business_name ?? 'Vendor JogjaHub',
         vendor_category: booking.service?.subcategory?.name ?? '',
         vendor_avatar: booking.service?.tenant?.logo_url ?? '',
@@ -100,14 +95,17 @@ export default function MyBookingsScreen() {
         whatsapp_url: booking.whatsapp_url,
         payment_url: booking.payment?.status === 'pending' && booking.payment.expires_at &&
           Date.parse(booking.payment.expires_at) > Date.now() ? booking.payment.payment_url ?? undefined : undefined,
-        package_type: booking.nights ? booking.nights + ' malam' : '',
         status: booking.status,
         hasIssue: !!booking.issue_reported_at && !booking.issue_resolved_at,
       })));
     } catch (error) {
-      if (!silent && request === loadSequence.current) Toast.show({ type: 'error', text1: apiErrorMessage(error, 'Gagal memuat pesanan. Tarik untuk memuat ulang.') });
+      if (!silent && request === loadSequence.current) setLoadError(apiErrorMessage(error, 'Gagal memuat pesanan.'));
     } finally {
-      if (request === loadSequence.current) { fetching.current = false; isRefresh ? setRefreshing(false) : setIsLoading(false); }
+      if (request === loadSequence.current) {
+        fetching.current = false;
+        setRefreshing(false);
+        setIsLoading(false);
+      }
     }
   }, [navigation]);
 
@@ -121,7 +119,7 @@ export default function MyBookingsScreen() {
     }, [loadBookings])
   );
 
-  const awaitingStore = bookings.some(item => item.status === 'confirmed');
+  const awaitingStore = bookings.some(item => group(item.status) === 'active');
   useFocusEffect(useCallback(() => {
     if (!awaitingStore) return;
     const timer = setInterval(() => {
@@ -155,7 +153,7 @@ export default function MyBookingsScreen() {
               return;
             }
             setBookings((prev) =>
-              prev.map((b) => (b.id === booking.id ? { ...b, status: 'cancelled', payment_url: undefined, payment_status: 'Pesanan dibatalkan' } : b))
+              prev.map((b) => (b.id === booking.id ? { ...b, record: { ...b.record, status: 'cancelled' }, status: 'cancelled', payment_url: undefined, payment_status: 'Pesanan dibatalkan' } : b))
             );
             void loadBookings();
             Toast.show({
@@ -170,794 +168,133 @@ export default function MyBookingsScreen() {
   };
 
 
-  const filteredBookings =
-    activeFilter === 'all'
-      ? bookings
-      : bookings.filter((b) => b.status === activeFilter);
+  const visible = bookings.filter(item => group(item.status) === activeFilter);
+  const awaitingReceipt = visible.filter(item => item.status === 'awaiting_completion_confirmation' && !item.hasIssue).length;
 
-  const countByFilter = (filterKey: string) => {
-    if (filterKey === 'all') return bookings.length;
-    return bookings.filter((b) => b.status === filterKey).length;
-  };
+  function openDetail(item: CustomerBookingItem) {
+    if ((item.status === 'pending' && !item.record.payment?.fund_status) || item.status === 'cancelled') {
+      setSelectedBookingForDetail(item);
+    } else {
+      navigation.navigate('BookingDetail', { id: item.id });
+    }
+  }
 
-  const pendingCount = bookings.filter((b) => b.status === 'pending').length;
-  const activeCount = bookings.filter((b) => b.status !== 'cancelled').length;
-
-  const renderBookingCard = ({ item }: { item: CustomerBookingItem }) => {
-    return (
-      <View style={styles.orderCard}>
-        {/* Top Badge & Order Code */}
-        <View style={styles.cardHeaderRow}>
-          {item.status === 'pending' && (
-            <View style={styles.peachBadge}>
-              <Ionicons name="time-outline" size={13} color="#9A3412" />
-              <Text style={styles.peachBadgeText}>Menunggu • {item.time_ago}</Text>
-            </View>
-          )}
-
-          {(item.status === 'confirmed' || item.status === 'awaiting_completion_confirmation' || item.status === 'completed') && (
-            <View style={styles.greyBadge}>
-              <Ionicons name="calendar-outline" size={13} color="#475569" />
-              <Text style={styles.greyBadgeText}>{bookingStatusLabel[item.status]}</Text>
-            </View>
-          )}
-
-          {item.status === 'cancelled' && (
-            <View style={styles.redBadge}>
-              <Ionicons name="close-circle-outline" size={13} color="#DC2626" />
-              <Text style={styles.redBadgeText}>Dibatalkan</Text>
-            </View>
-          )}
-
-          {item.hasIssue && item.status !== 'completed' && <Text>Kendala dilaporkan</Text>}
-          <Text style={styles.orderCodeText}>#{item.order_code}</Text>
+  function renderCard({ item }: { item: CustomerBookingItem }) {
+    const record = item.record;
+    const escrow = record.payment?.fund_status;
+    const unpaid = item.status === 'pending' && record.payment?.status !== 'paid';
+    const steps = ['Dibayar', 'Diproses', fulfillmentLabel(record), 'Diterima'];
+    const stage = item.status === 'completed' ? 3 : item.status === 'awaiting_completion_confirmation' ? 2 : item.status === 'confirmed' ? 1 : 0;
+    const paymentUrl = item.whatsapp_url || item.payment_url;
+    return <View style={styles.card}>
+      <View style={styles.row}>
+        {item.vendor_avatar ? <Image source={{ uri: item.vendor_avatar }} style={styles.avatar} /> :
+          <View style={styles.avatar}><Ionicons name="storefront-outline" size={23} color="#805339" /></View>}
+        <View style={styles.grow}>
+          <Text style={styles.name}>{item.vendor_name}</Text>
+          <Text style={styles.muted}>{item.order_code}</Text>
         </View>
-
-        {/* Vendor Profile Row */}
-        <View style={styles.customerRow}>
-          <Image source={{ uri: item.vendor_avatar }} style={styles.customerAvatar} />
-          <View style={styles.customerInfo}>
-            <Text style={styles.customerNameText}>{item.vendor_name}</Text>
-            <Text style={styles.customerSubText}>{item.vendor_category}</Text>
-          </View>
-        </View>
-
-        {/* Gray/Blue Details Container Box */}
-        <TouchableOpacity
-          style={styles.detailsContainer}
-          activeOpacity={0.88}
-          onPress={() => item.status === 'pending' || item.status === 'cancelled' ? setSelectedBookingForDetail(item) : navigation.navigate('BookingDetail', { id: item.id })}
-        >
-          <View style={styles.detailsTitleRow}>
-            <Text style={styles.serviceNameText} numberOfLines={2}>
-              {item.service_name}
-            </Text>
-            <Text style={styles.priceText}>
-              Rp{item.price.toLocaleString('id-ID')}
-            </Text>
-          </View>
-
-          <View style={styles.specRow}>
-            <Ionicons name="calendar-outline" size={14} color="#C2410C" />
-            <Text style={styles.specText}>
-              {item.schedule_date} • {item.schedule_time}
-            </Text>
-          </View>
-
-          {item.custom_note ? (
-            <View style={styles.specRow}>
-              <Ionicons name="file-tray-full-outline" size={14} color="#0284C7" />
-              <Text style={styles.specText}>{item.custom_note}</Text>
-            </View>
-          ) : (
-            <View style={styles.specRow}>
-              <Ionicons name="location-outline" size={14} color="#0284C7" />
-              <Text style={styles.specText} numberOfLines={1}>
-                {item.location_detail}
-              </Text>
-            </View>
-          )}
-
-          <View style={styles.paymentSubRow}>
-            <View style={styles.paymentTag}>
-              <Text style={styles.paymentTagText}>{item.payment_status}</Text>
-            </View>
-            <Text style={styles.packageTypeText}>{item.package_type}</Text>
-          </View>
-        </TouchableOpacity>
-
-        {/* Customer Actions Row */}
-        {item.status === 'pending' && (
-          <View style={styles.actionsRow}>
-            <TouchableOpacity
-              style={styles.rejectButton}
-              onPress={() => handleCancelBooking(item)}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.rejectButtonText}>Batalkan</Text>
-            </TouchableOpacity>
-
-            {(item.whatsapp_url || item.payment_url) && <TouchableOpacity
-              style={styles.acceptButton}
-              onPress={() => {
-                paymentInProgress.current = item.id;
-                Linking.openURL((item.whatsapp_url || item.payment_url)!).catch(() => {
-                  if (paymentInProgress.current === item.id) paymentInProgress.current = undefined;
-                  Alert.alert('Tautan pembayaran gagal dibuka');
-                });
-              }}
-              activeOpacity={0.88}
-            >
-              <Ionicons name="card-outline" size={18} color="#FFFFFF" />
-              <Text style={styles.acceptButtonText}>{item.whatsapp_url ? 'WhatsApp' : 'Bayar'}</Text>
-            </TouchableOpacity>}
-          </View>
-        )}
-
-        {!!item.record.completion_issue && <Text>Alasan yang dilaporkan: {item.record.completion_issue}</Text>}
-        {!!item.record.payment?.fund_status && <Text>Dana demo · {fundStatusLabel[item.record.payment.fund_status]}</Text>}
-        {item.status === 'confirmed' && <Text>Menunggu toko menandai pesanan selesai atau siap diambil.</Text>}
-        <ReceiptDecision booking={item.record} onUpdated={updateDecision} />
-        {(item.status === 'confirmed' || item.status === 'awaiting_completion_confirmation' || item.status === 'completed') && (
-          <View style={styles.actionsRow}>
-            <TouchableOpacity
-              style={styles.fullDetailButton}
-              onPress={() => navigation.navigate('BookingDetail', { id: item.id })}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.fullDetailButtonText}>Rincian Pesanan</Text>
-              <Ionicons name="chevron-forward" size={16} color="#1E293B" />
-            </TouchableOpacity>
-          </View>
-        )}
+        <Text style={styles.badge}>{customerOrderStatus(record)}</Text>
       </View>
-    );
-  };
-
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" />
-
-      {/* Top Header Bar */}
-      <View style={styles.topHeader}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack?.()}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          style={styles.topHeaderIcon}
-        >
-          <Ionicons name="arrow-back" size={22} color="#8C3B00" />
-        </TouchableOpacity>
-        <Text style={styles.topHeaderTitle}>Pesanan Saya</Text>
-        <TouchableOpacity
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          style={styles.topHeaderIcon}
-        >
-          <Ionicons name="share-social-outline" size={22} color="#8C3B00" />
-        </TouchableOpacity>
+      <Text style={styles.name}>{item.service_name}</Text>
+      <View style={styles.summary}>
+        <Text style={styles.muted}>{[item.schedule_date, item.schedule_time].filter(Boolean).join(' · ')}</Text>
+        <Text style={styles.price}>Rp{item.price.toLocaleString('id-ID')}</Text>
       </View>
+      {escrow && item.status !== 'cancelled' && <View style={styles.timeline}>
+        {steps.map((step, index) => <View key={step} style={styles.step}>
+          <View style={[styles.track, index <= stage && styles.filled]} />
+          <Text style={[styles.stepText, index <= stage && styles.reached]}>{step}</Text>
+        </View>)}
+      </View>}
+      <Text style={styles.muted}>{escrow ? 'Dana demo · ' + fundStatusLabel[escrow] : item.payment_status}</Text>
+      {item.hasIssue && <Text style={styles.name}>Kendala dilaporkan</Text>}
+      {!!record.completion_issue && <Text style={styles.muted}>{record.completion_issue}</Text>}
+      <ReceiptDecision booking={record} onUpdated={updateDecision} />
+      <View style={styles.buttons}>
+        <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={() => openDetail(item)}>
+          <Text style={styles.action}>Lihat rincian</Text>
+        </TouchableOpacity>
+        {unpaid && <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={() => handleCancelBooking(item)}>
+          <Text style={styles.action}>Batalkan</Text>
+        </TouchableOpacity>}
+        {unpaid && paymentUrl && <TouchableOpacity accessibilityRole="button" style={[styles.button, styles.filled]} onPress={() => {
+          paymentInProgress.current = item.id;
+          Linking.openURL(paymentUrl).catch(() => {
+            paymentInProgress.current = undefined;
+            Alert.alert('Tautan pembayaran gagal dibuka');
+          });
+        }}><Text style={styles.white}>{item.whatsapp_url ? 'WhatsApp' : 'Bayar'}</Text></TouchableOpacity>}
+      </View>
+    </View>;
+  }
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={() => void loadBookings(false, true)} tintColor="#FF6B00" />
-        }
-      >
-        {/* Dark Navy Hero Card */}
-        <View style={styles.darkHeroCard}>
-          <Text style={styles.heroSubHeader}>Customer Portal • JogjaHub</Text>
-
-          <View style={styles.heroTitleRow}>
-            <View style={styles.heroTitleLeft}>
-              <View style={styles.storeIconWrapper}>
-                <Ionicons name="receipt-outline" size={18} color="#FFFFFF" />
-              </View>
-              <View>
-                <Text style={styles.heroMainTitle}>Pesanan Saya</Text>
-                <Text style={styles.heroMainTitle}>Wisuda</Text>
-              </View>
-            </View>
-
-            <View style={styles.heroActionsRow}>
-              <TouchableOpacity style={styles.heroActionCircle} activeOpacity={0.7}>
-                <Ionicons name="search" size={18} color="#FFFFFF" />
-              </TouchableOpacity>
-              <TouchableOpacity style={[styles.heroActionCircle, { marginLeft: 10 }]} activeOpacity={0.7}>
-                <Ionicons name="notifications-outline" size={18} color="#FFFFFF" />
-                <View style={styles.heroNotifDot} />
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Stats Boxes (Hari Ini & Perlu Konfirmasi) */}
-          <View style={styles.heroStatsRow}>
-            <View style={styles.heroStatBox}>
-              <View style={styles.statIconWrap}>
-                <Ionicons name="reader-outline" size={18} color="#FFFFFF" />
-              </View>
-              <View>
-                <Text style={styles.statLabel}>Pesanan Aktif</Text>
-                <Text style={styles.statValue}>
-                  <Text style={{ fontWeight: '800' }}>{activeCount}</Text> Order
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.heroStatBox}>
-              <View style={styles.statIconWrap}>
-                <Ionicons name="hourglass-outline" size={18} color="#FFFFFF" />
-              </View>
-              <View>
-                <Text style={styles.statLabel}>Perlu Pembayaran</Text>
-                <Text style={styles.statValue}>
-                  <Text style={{ fontWeight: '800', color: '#F97316' }}>{pendingCount}</Text> Pesanan
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
-
-        {/* Filter Chips Scroll */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterScrollContainer}
-          style={styles.filterScrollView}
-        >
-          {FILTERS.map((f) => {
-            const isActive = activeFilter === f.key;
-            const count = countByFilter(f.key);
-
-            return (
-              <TouchableOpacity
-                key={f.key}
-                style={[styles.filterPill, isActive && styles.filterPillActive]}
-                onPress={() => setActiveFilter(f.key)}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.filterPillText, isActive && styles.filterPillTextActive]}>
-                  {f.label}
-                </Text>
-                <View
-                  style={[
-                    styles.filterCountBadge,
-                    isActive && styles.filterCountBadgeActive,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.filterCountText,
-                      isActive && styles.filterCountTextActive,
-                    ]}
-                  >
-                    {count}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            );
+  return <SafeAreaView style={styles.screen}>
+    <StatusBar barStyle="dark-content" />
+    <FlatList data={visible} keyExtractor={item => item.id} renderItem={renderCard}
+      contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadBookings(false, true)} />}
+      ListHeaderComponent={<View style={styles.header}>
+        <Text accessibilityRole="header" style={styles.title}>Pesanan Saya</Text>
+        <Text style={styles.muted}>Pantau pembayaran dan kesiapan pesananmu.</Text>
+        <View style={styles.tabs}>
+          {(Object.keys(filters) as Filter[]).map(key => {
+            const selected = key === activeFilter;
+            const count = bookings.filter(item => group(item.status) === key).length;
+            return <TouchableOpacity key={key} accessibilityRole="tab" accessibilityState={{ selected }}
+              style={[styles.tab, selected && styles.selected]} onPress={() => setActiveFilter(key)}>
+              <Text style={[styles.tabText, selected && styles.reached]}>{filters[key]}{count ? ' · ' + count : ''}</Text>
+            </TouchableOpacity>;
           })}
-        </ScrollView>
-
-        {/* Orders List */}
-        <FlatList
-          data={filteredBookings}
-          keyExtractor={(item) => item.id}
-          renderItem={renderBookingCard}
-          scrollEnabled={false}
-          contentContainerStyle={styles.ordersListContainer}
-          ListEmptyComponent={
-            isLoading ? (
-              <CapybaraLoader label="Memuat pesanan kamu..." />
-            ) : (
-              <View style={styles.emptyContainer}>
-                <Ionicons name="file-tray-outline" size={48} color="#94A3B8" />
-                <Text style={styles.emptyTitle}>Belum ada pesanan</Text>
-                <Text style={styles.emptySubtitle}>
-                  Pesanan yang Anda buat akan muncul di sini.
-                </Text>
-              </View>
-            )
-          }
-        />
-      </ScrollView>
-
-      {/* Rincian Pesanan Modal */}
-      <OrderDetailsModal
-        visible={!!selectedBookingForDetail}
-        booking={selectedBookingForDetail}
-        onClose={() => setSelectedBookingForDetail(null)}
-      />
-    </SafeAreaView>
-  );
+        </View>
+        {activeFilter === 'active' && visible.length > 0 && <View style={styles.banner}>
+          <Ionicons name={awaitingReceipt ? 'cube-outline' : 'receipt-outline'} color="white" size={28} />
+          <View style={styles.grow}>
+            <Text style={styles.bannerTitle}>{awaitingReceipt ? awaitingReceipt + ' pesanan menunggu konfirmasi' : visible.length + ' pesanan berlangsung'}</Text>
+            <Text style={styles.white}>{awaitingReceipt ? 'Konfirmasi setelah pesanan kamu terima.' : 'Lihat perkembangan tiap pesanan di bawah.'}</Text>
+          </View>
+        </View>}
+        {!!loadError && <TouchableOpacity accessibilityRole="button" onPress={() => void loadBookings()} style={styles.button}>
+          <Text style={styles.action}>{loadError} Coba lagi</Text>
+        </TouchableOpacity>}
+      </View>}
+      ListEmptyComponent={isLoading ? <CapybaraLoader label="Memuat pesanan..." /> : loadError ? undefined :
+        <View style={styles.empty}><Ionicons name="receipt-outline" size={36} color="#526069" />
+          <Text style={styles.name}>Belum ada pesanan {activeFilter === 'active' ? 'berlangsung' : filters[activeFilter].toLowerCase()}</Text>
+        </View>} />
+    <OrderDetailsModal visible={!!selectedBookingForDetail} booking={selectedBookingForDetail} onClose={() => setSelectedBookingForDetail(null)} />
+  </SafeAreaView>;
 }
 
 const styles = StyleSheet.create({
-  reviewOverlay: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#0008' },
-  reviewCard: { padding: 18, gap: 16, borderRadius: 16, backgroundColor: 'white' },
-  reviewRatings: { flexDirection: 'row', justifyContent: 'space-between' },
-  reviewInput: { minHeight: 64, padding: 12, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 8 },
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#F8FAFC',
-  },
-  topHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 14,
-    backgroundColor: '#FAF9F6',
-  },
-  topHeaderIcon: {
-    width: 36,
-    height: 36,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  topHeaderTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#8C3B00',
-  },
-  scrollContent: {
-    paddingBottom: 40,
-  },
-
-  /* Dark Navy Hero Card */
-  darkHeroCard: {
-    marginHorizontal: 16,
-    marginTop: 6,
-    marginBottom: 16,
-    backgroundColor: '#0F172A',
-    borderRadius: 24,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 10,
-    elevation: 5,
-  },
-  heroSubHeader: {
-    fontSize: 12,
-    color: '#94A3B8',
-    fontWeight: '600',
-    marginBottom: 10,
-  },
-  heroTitleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 20,
-  },
-  heroTitleLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  storeIconWrapper: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  heroMainTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    lineHeight: 26,
-  },
-  heroActionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  heroActionCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  heroNotifDot: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#FF6B00',
-    borderWidth: 1.5,
-    borderColor: '#0F172A',
-  },
-  heroStatsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  heroStatBox: {
-    flex: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  statIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 10,
-  },
-  statLabel: {
-    fontSize: 11,
-    color: '#94A3B8',
-    fontWeight: '500',
-    marginBottom: 2,
-  },
-  statValue: {
-    fontSize: 13,
-    color: '#FFFFFF',
-    fontWeight: '600',
-  },
-
-  /* Filter Pills */
-  filterScrollView: {
-    marginVertical: 4,
-  },
-  filterScrollContainer: {
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-    gap: 10,
-  },
-  filterPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 24,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  filterPillActive: {
-    backgroundColor: '#FF6B00',
-    borderColor: '#FF6B00',
-  },
-  filterPillText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#64748B',
-    marginRight: 8,
-  },
-  filterPillTextActive: {
-    color: '#FFFFFF',
-  },
-  filterCountBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 12,
-    backgroundColor: '#F1F5F9',
-  },
-  filterCountBadgeActive: {
-    backgroundColor: '#C2410C',
-  },
-  filterCountText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#64748B',
-  },
-  filterCountTextActive: {
-    color: '#FFFFFF',
-  },
-
-  /* Orders List */
-  ordersListContainer: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
-  },
-  orderCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 22,
-    padding: 18,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#F1F5F9',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  cardHeaderRow: {
-    flexWrap: 'wrap',
-    gap: 6,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-  peachBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFEDE1',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
-    gap: 4,
-  },
-  peachBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#9A3412',
-  },
-  blueBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#E0F2FE',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
-    gap: 4,
-  },
-  blueBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#0284C7',
-  },
-  greyBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
-    gap: 4,
-  },
-  greyBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#475569',
-  },
-  greenBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
-    gap: 4,
-  },
-  greenBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#16A34A',
-  },
-  redBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FEE2E2',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
-    gap: 4,
-  },
-  redBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#DC2626',
-  },
-  orderCodeText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#64748B',
-  },
-
-  /* Customer/Vendor Row */
-  customerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-  customerAvatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    marginRight: 12,
-    backgroundColor: '#E2E8F0',
-  },
-  customerInfo: {
-    flex: 1,
-  },
-  customerNameText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: 2,
-  },
-  customerSubText: {
-    fontSize: 12,
-    color: '#64748B',
-    fontWeight: '500',
-  },
-
-  /* Details Container Box */
-  detailsContainer: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    marginBottom: 16,
-  },
-  detailsTitleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 10,
-  },
-  serviceNameText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#0F172A',
-    flex: 1,
-    marginRight: 10,
-    lineHeight: 20,
-  },
-  priceText: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#C2410C',
-  },
-  specRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 6,
-    gap: 6,
-  },
-  specText: {
-    fontSize: 12,
-    color: '#475569',
-    fontWeight: '500',
-    flex: 1,
-  },
-  paymentSubRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 8,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
-  },
-  paymentTag: {
-    backgroundColor: '#E0F2FE',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  paymentTagText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#0284C7',
-  },
-  packageTypeText: {
-    fontSize: 11,
-    color: '#64748B',
-    fontWeight: '600',
-  },
-
-  /* Action Buttons */
-  actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  rejectButton: {
-    flex: 1,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: '#E2E8F0',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  rejectButtonText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#1E293B',
-  },
-  acceptButton: {
-    flex: 1.5,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: '#FF6B00',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 6,
-    shadowColor: '#FF6B00',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  acceptButtonText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  chatButton: {
-    flex: 1,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: '#FFEDE1',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 6,
-  },
-  chatButtonText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#C2410C',
-  },
-  shipButton: {
-    flex: 1.3,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: '#0284C7',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 6,
-    shadowColor: '#0284C7',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  shipButtonText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  fullDetailButton: {
-    flex: 1,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: '#E2E8F0',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 4,
-  },
-  fullDetailButtonText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#1E293B',
-  },
-
-  /* Empty Container */
-  emptyContainer: {
-    alignItems: 'center',
-    paddingVertical: 50,
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginTop: 12,
-    marginBottom: 4,
-  },
-  emptySubtitle: {
-    fontSize: 13,
-    color: '#64748B',
-    textAlign: 'center',
-  },
+  screen: { flex: 1, backgroundColor: '#F8F9FF' },
+  content: { padding: 16, paddingBottom: 128 },
+  header: { gap: 8, marginBottom: 16 },
+  title: { fontSize: 28, fontWeight: '800', color: '#121C2A' },
+  muted: { color: '#526069', fontSize: 13, lineHeight: 19 },
+  tabs: { flexDirection: 'row', marginTop: 8, padding: 4, backgroundColor: '#E3EBF7', borderRadius: 14 },
+  tab: { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 3 },
+  selected: { backgroundColor: 'white', borderRadius: 10 },
+  tabText: { fontSize: 12, textAlign: 'center', fontWeight: '600', color: '#465463' },
+  banner: { marginTop: 6, borderRadius: 16, padding: 16, backgroundColor: '#A04100', flexDirection: 'row', alignItems: 'center', gap: 12 },
+  bannerTitle: { color: 'white', fontWeight: '700', fontSize: 16, marginBottom: 4 },
+  white: { color: 'white', fontSize: 13 },
+  card: { backgroundColor: 'white', padding: 16, gap: 10, borderRadius: 18, borderWidth: 1, borderColor: '#E0E6EF', marginBottom: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: { width: 46, height: 46, borderRadius: 12, backgroundColor: '#F8EADB', alignItems: 'center', justifyContent: 'center' },
+  grow: { flex: 1 },
+  name: { color: '#121C2A', fontWeight: '700', fontSize: 16 },
+  badge: { maxWidth: '38%', alignSelf: 'flex-start', overflow: 'hidden', borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4, color: '#773300', backgroundColor: '#FFE8D6', fontWeight: '600', fontSize: 12 },
+  summary: { backgroundColor: '#EFF4FC', padding: 12, gap: 6, borderRadius: 10, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+  price: { fontWeight: '700', color: '#121C2A' },
+  timeline: { flexDirection: 'row', gap: 5, marginVertical: 4 },
+  step: { flex: 1, gap: 5 },
+  track: { height: 4, borderRadius: 2, backgroundColor: '#D8E0EC' },
+  filled: { backgroundColor: '#A04100' },
+  stepText: { fontSize: 11, color: '#526069' },
+  reached: { color: '#903900', fontWeight: '700' },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  button: { flexGrow: 1, borderRadius: 10, minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center', backgroundColor: '#EFF4FC' },
+  action: { color: '#293647', fontWeight: '600' },
+  empty: { alignItems: 'center', paddingVertical: 50, gap: 12 },
 });

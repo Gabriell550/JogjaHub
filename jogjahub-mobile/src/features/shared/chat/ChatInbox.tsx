@@ -1,16 +1,13 @@
-import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { AppState, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { chatApi, type ChatRole, type Conversation } from '../../../api/chatApi';
 import { CapybaraLoader } from '../../../components/CapybaraLoader/CapybaraLoader';
 
-const canvas = '#F6F7FC';
-const orange = '#FF6B00';
 
-export default function ChatInbox({ role, open, onUnread, onNotifications }: {
-  role: ChatRole; open: (id: number, name: string) => void; onUnread?: (count?: number) => void; onNotifications?: () => void;
+export default function ChatInbox({ role, open, onUnread }: {
+  role: ChatRole; open: (id: number, name: string) => void; onUnread?: (count?: number) => void;
 }) {
   const [items, setItems] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -25,44 +22,125 @@ export default function ChatInbox({ role, open, onUnread, onNotifications }: {
     let active = true;
     setLoading(true);
     setError(false);
-    chatApi.list(role).then(({ data }) => {
-      if (active) {
+    let fetching = false;
+    async function refresh() {
+      if (fetching) return;
+      fetching = true;
+      try {
+        const { data } = await chatApi.list(role);
+        if (!active) return;
         setItems(data.data);
+        setError(false);
         onUnread?.(data.data.reduce((total, item) => total + (item.unread_count ?? 0), 0));
-      }
-    }).catch(() => {
-      if (active) {
+      } catch {
+        if (!active) return;
         setError(true);
-        onUnread?.();
+      } finally {
+        fetching = false;
+        if (active) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
-    }).finally(() => {
-      if (active) {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    });
-    return () => { active = false; };
+    }
+    void refresh();
+    const timer = setInterval(() => { if (AppState.currentState === 'active') void refresh(); }, 15000);
+    return () => { active = false; clearInterval(timer); };
   }, [role, attempt, onUnread]));
 
-  return <FlatList data={items} keyExtractor={item => String(item.id)} refreshing={refreshing} onRefresh={retry}
-    contentContainerStyle={{ padding: 16, gap: 12, flexGrow: 1 }}
-    ListHeaderComponent={error ? <Text onPress={retry}>Percakapan gagal dimuat. Coba lagi.</Text> : undefined}
-    ListEmptyComponent={loading ? <CapybaraLoader fullScreen label="Memuat percakapan..." /> : !error ? <Text>Belum ada percakapan.</Text> : undefined}
-    renderItem={({ item }) => {
-      const name = role === 'tenant' ? item.customer.name : item.tenant.name;
-      return <TouchableOpacity accessibilityRole="button" style={{ padding: 14, backgroundColor: 'white' }} onPress={() => open(item.id, name)}>
-        <Text style={{ fontWeight: '600' }}>{name}{item.unread_count > 0 ? ' (' + item.unread_count + ')' : ''}</Text>
-        <Text numberOfLines={1}>{item.latest_message?.body ?? 'Belum ada pesan'}</Text>
-      </TouchableOpacity>;
-    }} />;
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('all');
+  const categories = role === 'customer' ? [...new Set(items.flatMap(item => item.tenant.categories ?? []))].sort() : [];
+  const filters = [{ key: 'all', label: 'Semua chat' }, { key: 'unread', label: 'Belum dibaca' },
+    ...categories.map(name => ({ key: 'category:' + name, label: name }))];
+  const activeFilter = filters.some(option => option.key === filter) ? filter : 'all';
+  const unreadOnly = activeFilter === 'unread';
+  const unreadThreads = items.filter(item => item.unread_count > 0).length;
+  const search = query.trim().toLocaleLowerCase('id-ID');
+  const peer = (item: Conversation) => role === 'customer' ? item.tenant : item.customer;
+  const visible = items.filter(item =>
+    (!unreadOnly || item.unread_count > 0) &&
+    (!activeFilter.startsWith('category:') || item.tenant.categories?.includes(activeFilter.slice(9))) &&
+    [peer(item).name, item.latest_message?.body].some(text => text?.toLocaleLowerCase('id-ID').includes(search))
+  );
+  const searchLabel = role === 'customer' ? 'Cari tenant atau pesan terakhir' : 'Cari pelanggan atau pesan terakhir';
+
+  return <View style={styles.screen}>
+    <View style={styles.controls}>
+      <View style={styles.search}>
+        <Ionicons name="search-outline" size={21} color="#526069" />
+        <TextInput accessibilityLabel={searchLabel} placeholder={searchLabel} placeholderTextColor="#586572"
+          value={query} onChangeText={setQuery} returnKeyType="search" style={styles.input} />
+        {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Hapus pencarian" onPress={() => setQuery('')} style={styles.clear}>
+          <Ionicons name="close-circle" size={20} color="#526069" />
+        </Pressable>}
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters} keyboardShouldPersistTaps="handled">
+        {filters.map(option => <Pressable key={option.key} accessibilityRole="button"
+          accessibilityState={{ selected: activeFilter === option.key }} onPress={() => setFilter(option.key)}
+          style={[styles.chip, activeFilter === option.key && styles.active]}>
+          <Text style={[styles.chipText, activeFilter === option.key && styles.white]}>
+            {option.label}{option.key === 'unread' && unreadThreads ? ' · ' + unreadThreads : ''}
+          </Text>
+        </Pressable>)}
+      </ScrollView>
+      <Text accessibilityRole="header" style={styles.heading}>{role === 'customer' ? 'Percakapan dengan tenant' : 'Percakapan pelanggan'}</Text>
+    </View>
+    <FlatList data={visible} refreshing={refreshing} onRefresh={retry} keyboardShouldPersistTaps="handled"
+      keyExtractor={item => String(item.id)} contentContainerStyle={styles.list}
+      ListHeaderComponent={error ? <Text accessibilityRole="button" onPress={retry} style={styles.retry}>Percakapan gagal dimuat. Coba lagi.</Text> : undefined}
+      ListEmptyComponent={loading ? <CapybaraLoader label="Memuat percakapan..." /> : error ? undefined :
+        <View style={styles.empty}><Ionicons name="chatbubbles-outline" size={34} color="#526069" />
+          <Text style={styles.meta}>{search ? 'Percakapan tidak ditemukan.' : unreadOnly ? 'Semua pesan sudah dibaca.' : 'Belum ada percakapan.'}</Text>
+        </View>}
+      renderItem={({ item }) => {
+        const person = peer(item);
+        const latest = item.latest_message;
+        const sent = latest && new Date(latest.created_at);
+        const time = sent && (sent.toDateString() === new Date().toDateString()
+          ? sent.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+          : sent.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }));
+        return <Pressable accessibilityRole="button" onPress={() => open(item.id, person.name)}
+          style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+          {person.avatar_url ? <Image source={{ uri: person.avatar_url }} style={styles.avatar} /> :
+            <View style={styles.avatar}><Text style={styles.initial}>{person.name.trim().slice(0, 1).toUpperCase()}</Text></View>}
+          <View style={styles.body}>
+            <View style={styles.line}><Text numberOfLines={1} style={styles.name}>{person.name}</Text>
+              {!!time && <Text style={styles.meta}>{time}</Text>}</View>
+            <View style={styles.line}><Text numberOfLines={1} style={[styles.preview, item.unread_count > 0 && styles.unreadPreview]}>
+              {latest?.body ?? 'Belum ada pesan'}
+            </Text>
+            {item.unread_count > 0 && <Text style={styles.badge}>{item.unread_count}</Text>}</View>
+          </View>
+        </Pressable>;
+      }} />
+  </View>;
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: canvas },
-  topBar: { height: 64, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#FBFCFF' },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 7 }, logo: { width: 27, height: 27, borderRadius: 8, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' }, logoText: { color: 'white', fontSize: 12, fontWeight: '700' }, brandName: { ...typography.titleMd, color: colors.navy },
-  location: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 13, paddingVertical: 9, borderRadius: radius.full, backgroundColor: '#EFF3FF' }, locationText: { ...typography.labelLg, color: colors.onSurface }, topIcon: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },
-  content: { padding: 16, gap: 10, paddingBottom: 24 }, searchRow: { flexDirection: 'row', gap: 10 }, search: { flex: 1, minHeight: 50, borderRadius: radius.full, backgroundColor: 'white', paddingHorizontal: 17, flexDirection: 'row', alignItems: 'center', gap: 12 }, input: { flex: 1, ...typography.bodyMd, color: colors.onSurface }, filterButton: { width: 50, height: 50, borderRadius: radius.full, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center' }, filterActive: { backgroundColor: colors.navy }, filterDot: { position: 'absolute', right: 11, top: 10, width: 9, height: 9, borderRadius: 5, backgroundColor: orange },
-  filters: { flexDirection: 'row', gap: 8, marginTop: 2 }, chip: { minHeight: 38, paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: 'white', flexDirection: 'row', alignItems: 'center', gap: 8 }, chipSelected: { backgroundColor: orange }, chipText: { ...typography.labelMd, color: colors.onSurfaceVariant }, chipTextSelected: { color: 'white' }, count: { ...typography.labelMd, color: 'white', backgroundColor: orange, minWidth: 21, textAlign: 'center', overflow: 'hidden', borderRadius: radius.full, paddingHorizontal: 5 }, countSelected: { color: orange, backgroundColor: 'white' },
-  sectionTitle: { ...typography.labelLg, color: '#56656E', marginTop: 8, marginBottom: 2 }, conversation: { backgroundColor: 'white', borderRadius: 16, minHeight: 88, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 13 }, avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#E5ECF5' }, avatarFallback: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#DCE8F1', alignItems: 'center', justifyContent: 'center' }, conversationBody: { flex: 1, gap: 6 }, titleLine: { flexDirection: 'row', alignItems: 'center', gap: 8 }, name: { ...typography.headlineSm, color: colors.navy, flex: 1 }, preview: { ...typography.bodySm, color: colors.onSurfaceVariant }, unreadBadge: { minWidth: 23, height: 23, paddingHorizontal: 6, borderRadius: 14, backgroundColor: orange, alignItems: 'center', justifyContent: 'center' }, unreadText: { ...typography.labelMd, color: 'white' }, empty: { ...typography.bodyMd, color: colors.onSurfaceVariant, textAlign: 'center', marginTop: 25 }, error: { ...typography.bodyMd, color: colors.primary, paddingVertical: 10 },
+  screen: { flex: 1, backgroundColor: '#F8F9FF' },
+  controls: { paddingHorizontal: 16, paddingTop: 16, gap: 13 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderWidth: 1, borderColor: '#D8E0EC', borderRadius: 24, backgroundColor: 'white' },
+  input: { flex: 1, minHeight: 48, color: '#121C2A' },
+  clear: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  filters: { flexDirection: 'row', gap: 8 },
+  chip: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 22, backgroundColor: '#E9EFF9' },
+  active: { backgroundColor: '#A04100' },
+  chipText: { color: '#384651', fontWeight: '600' },
+  white: { color: 'white' },
+  heading: { fontSize: 17, color: '#121C2A', fontWeight: '700', marginVertical: 3 },
+  list: { padding: 16, paddingTop: 8, paddingBottom: 120, gap: 9 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'white', borderColor: '#E0E6F0', borderWidth: 1, borderRadius: 16, minHeight: 82, padding: 12 },
+  pressed: { backgroundColor: '#EFF4FF' },
+  avatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFE8DA' },
+  initial: { color: '#823600', fontSize: 20, fontWeight: '700' },
+  body: { flex: 1, gap: 5 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  name: { flex: 1, color: '#121C2A', fontSize: 15, fontWeight: '700' },
+  preview: { flex: 1, color: '#526069', fontSize: 13 },
+  unreadPreview: { color: '#253340', fontWeight: '600' },
+  badge: { minWidth: 22, textAlign: 'center', overflow: 'hidden', borderRadius: 11, color: 'white', backgroundColor: '#A04100', paddingHorizontal: 5, paddingVertical: 2, fontWeight: '700' },
+  meta: { color: '#526069', fontSize: 12 },
+  empty: { alignItems: 'center', paddingVertical: 48, gap: 12 },
+  retry: { color: '#903900', padding: 14 },
 });

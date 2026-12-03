@@ -17,6 +17,13 @@ import type { CustomerStackParamList, CustomerTabParamList } from './types';
 const Tab = createBottomTabNavigator<CustomerTabParamList>();
 type CustomerStackNavigation = NativeStackNavigationProp<CustomerStackParamList>;
 
+function CustomerBrand() {
+  return <View style={styles.brand}>
+    <Image accessibilityLabel="JogjaHub" source={require('../assets/images/logo.png')} resizeMode="contain" style={styles.logo} />
+    <Text style={styles.city}>Jogja</Text>
+  </View>;
+}
+
 const panels = {
   Home: {
     description: 'Temukan penginapan dan layanan lokal di Jogja.',
@@ -97,29 +104,28 @@ export function CustomerTabNavigator() {
           name="Explore"
           component={ExploreScreen}
           options={{ title: 'Jelajah', headerTitleAlign: 'left', headerShadowVisible: false,
-            headerTitle: () => <View style={styles.brand}>
-              <Image accessibilityLabel="JogjaHub" source={require('../assets/images/logo.png')} resizeMode="contain" style={styles.logo} />
-              <Text style={styles.city}>Jogja</Text>
-            </View>,
+            headerTitle: CustomerBrand,
             tabBarIcon: ({ color, size }) => <Compass color={color} size={size} /> }}
         />
         <Tab.Screen
           name="MyBookings"
           component={MyBookingsScreen}
-          options={{ tabBarLabel: 'Pesanan', tabBarIcon: ({ color, size }) => <CalendarCheck color={color} size={size} /> }}
+          options={{ title: 'JogjaHub', headerTitleAlign: 'left', headerShadowVisible: false, headerTitle: CustomerBrand, tabBarLabel: 'Pesanan', tabBarIcon: ({ color, size }) => <CalendarCheck color={color} size={size} /> }}
         />
         <Tab.Screen
           name="Messages"
           options={{
             title: 'Pesan',
-            headerShown: false,
+            headerTitle: CustomerBrand,
+            headerTitleAlign: 'left',
+            headerShadowVisible: false,
             tabBarBadge: unread ? (unread > 99 ? '99+' : unread) : undefined,
             tabBarAccessibilityLabel: unread ? 'Pesan, ' + unread + ' belum dibaca' : 'Pesan',
             tabBarIcon: ({ color, size }) => <MessageCircle color={color} size={size} />,
           }}
         >
           {({ navigation }: BottomTabScreenProps<CustomerTabParamList, 'Messages'>) => <ChatInbox role="customer" onUnread={setUnread}
-            onNotifications={() => navigation.getParent<CustomerStackNavigation>()?.navigate('Notifications')}
+
             open={(id, name) => navigation.getParent<CustomerStackNavigation>()?.navigate('CustomerChatRoom', { id, name })} />}
         </Tab.Screen>
         <Tab.Screen

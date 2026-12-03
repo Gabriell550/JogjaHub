@@ -29,7 +29,7 @@ class ConversationController extends Controller
     {
         $conversations = $request->user()
             ->conversationsAsTenant()
-            ->with(['customer', 'tenant', 'latestMessage'])
+            ->with(['customer', 'tenant.tenantProfile', 'latestMessage'])
             ->latest('updated_at')
             ->get();
 

@@ -63,6 +63,21 @@ export function bookingLabel(booking: BookingRecord) {
   return 'JH-' + String(booking.id).padStart(4, '0');
 }
 
+export function fulfillmentLabel(booking: BookingRecord) {
+  if (booking.demo_pickup) return 'Siap diambil';
+  if (booking.payment?.fund_status && !booking.slot && !booking.check_in_date) return 'Siap diantar';
+  return 'Selesai dikerjakan';
+}
+
+export function customerOrderStatus(booking: BookingRecord) {
+  switch (booking.status) {
+    case 'pending': return booking.payment?.status === 'paid' ? 'Menunggu tenant' : paymentLabel(booking);
+    case 'confirmed': return 'Diproses tenant';
+    case 'awaiting_completion_confirmation': return fulfillmentLabel(booking);
+    default: return bookingStatusLabel[booking.status];
+  }
+}
+
 export function paymentLabel(booking: BookingRecord) {
   if (booking.payment?.fund_status) return 'Lunas · Pembayaran demo';
   if (booking.payment?.status === 'paid') return 'Lunas';
