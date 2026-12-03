@@ -33,7 +33,7 @@ export default function VendorStatisticsScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.surface },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: spacing.containerMargin, paddingTop: 60, paddingBottom: spacing.sectionGap, gap: spacing.stackSm },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.stackLg },
   title: {

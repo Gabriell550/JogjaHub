@@ -443,7 +443,7 @@ export default function IncomingOrdersScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: 'transparent',
   },
   topHeader: {
     flexDirection: 'row',

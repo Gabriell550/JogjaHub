@@ -164,7 +164,7 @@ function Action({ label, disabled, onPress, secondary }: { label: string; disabl
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.surface },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: 20, gap: 12 },
   title: { ...typography.headlineLg, color: colors.navy },
   heading: { ...typography.titleMd, color: colors.navy },

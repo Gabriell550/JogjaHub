@@ -2088,7 +2088,7 @@ export default function HotelBookingScreen() {
 
 // ─── MAIN STYLES ─────────────────────────────────────────────
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F8F9FA' },
+  safe: { flex: 1, backgroundColor: 'transparent' },
   hdr: {
     flexDirection: 'row',
     alignItems: 'center',

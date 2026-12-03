@@ -771,7 +771,7 @@ export default function ServiceFormScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.surface },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   pressed: { opacity: 0.78 },
   header: {
     flexDirection: 'row',

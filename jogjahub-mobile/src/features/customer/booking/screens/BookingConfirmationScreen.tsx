@@ -119,7 +119,7 @@ export default function BookingConfirmationScreen({ navigation, route }: Props) 
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.surface },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: 20, gap: 12 },
   title: { ...typography.headlineLg, color: colors.navy },
   heading: { ...typography.titleMd, color: colors.navy },
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   summary: { padding: 14, gap: 6, borderRadius: radius.md, backgroundColor: colors.surfaceContainerLowest },
   back: { minHeight: 48, alignSelf: 'flex-start', justifyContent: 'center' },
   link: { color: colors.primary },
-  option: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderWidth: 1, borderColor: colors.outline, borderRadius: radius.md },
+  option: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderWidth: 1, borderColor: colors.outline, borderRadius: radius.md, backgroundColor: colors.surfaceContainerLowest },
   selected: { borderColor: colors.primary, backgroundColor: colors.primaryFixed },
   button: { minHeight: 48, backgroundColor: colors.navy, borderRadius: radius.md, padding: 14, alignItems: 'center' },
   buttonText: { ...typography.labelLg, color: colors.onNavy },

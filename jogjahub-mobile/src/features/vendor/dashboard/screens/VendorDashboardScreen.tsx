@@ -512,7 +512,7 @@ const shadow = {
 };
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.bg },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: { paddingBottom: 32 },
 
   // Header

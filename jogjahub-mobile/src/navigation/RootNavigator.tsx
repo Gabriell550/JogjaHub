@@ -16,9 +16,13 @@ import { VendorTabNavigator } from './VendorTabNavigator';
 import { AdminTabNavigator } from './AdminTabNavigator';
 import Toast, { BaseToast, ErrorToast, ToastConfig } from 'react-native-toast-message';
 import { colors } from '../constants/theme';
+import { withJogjaPattern } from '../components/JogjaPatternBackground';
 
 import PendingApprovalScreen from '../features/vendor/onboarding/screens/PendingApprovalScreen';
 import RegisterVendorScreen from '../features/auth/screens/RegisterVendorScreen';
+
+const PendingApprovalWithPattern = withJogjaPattern(PendingApprovalScreen, 'tenant');
+const RegisterVendorResubmitWithPattern = withJogjaPattern(RegisterVendorScreen, 'tenant');
 
 const Stack = createNativeStackNavigator();
 
@@ -133,7 +137,7 @@ export function RootNavigator() {
     : 'unauthenticated';
 
   return (
-    <>
+    <View style={{ flex: 1 }}>
       <NavigationContainer key={navigationKey}>
 
         {/* =========================
@@ -168,7 +172,7 @@ export function RootNavigator() {
               >
                 <Stack.Screen
                   name="PendingApproval"
-                  component={PendingApprovalScreen}
+                  component={PendingApprovalWithPattern}
                   initialParams={{
                     businessName:
                       businessName ?? undefined,
@@ -181,7 +185,7 @@ export function RootNavigator() {
                     (RegisterVendorScreen mode 'resubmit'), bukan form berbeda. */}
                 <Stack.Screen
                   name="RegisterVendor"
-                  component={RegisterVendorScreen}
+                  component={RegisterVendorResubmitWithPattern}
                   initialParams={{ mode: 'resubmit' }}
                 />
               </Stack.Navigator>
@@ -234,6 +238,6 @@ export function RootNavigator() {
       </NavigationContainer>
 
       <ToastOverlay />
-    </>
+    </View>
   );
 }

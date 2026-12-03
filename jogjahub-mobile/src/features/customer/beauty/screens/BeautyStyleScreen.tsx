@@ -1390,7 +1390,7 @@ export default function BeautyStyleScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: 'transparent',
   },
   header: {
     height: 64,

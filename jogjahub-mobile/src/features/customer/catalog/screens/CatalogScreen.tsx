@@ -616,7 +616,7 @@ function ServiceDirectoryCard({ card, categoryName, onPress }: { card: CatalogCa
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: DESIGN.surface },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   header: {
     height: 60,
     paddingHorizontal: 14,

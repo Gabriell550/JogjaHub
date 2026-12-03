@@ -11,6 +11,7 @@ import {
   radius,
 } from "../../../../constants/theme";
 import { Button } from "../../../../components/Button/Button";
+import { useHasPatternBackground } from "../../../../components/JogjaPatternBackground";
 import type { AuthStackParamList } from "../../../../navigation/types";
 import type { RootState } from "../../../../store";
 import { useLogout } from "../../../auth/hooks/useLogout";
@@ -24,6 +25,7 @@ export default function PendingApprovalScreen() {
   const user = useSelector((state: RootState) => state.auth?.user);
   const rejectionReason = useSelector((state: RootState) => state.auth?.rejectionReason);
   const { handleLogout } = useLogout();
+  const hasPattern = useHasPatternBackground();
 
   const isRejected = params?.rejected ?? false;
 
@@ -50,7 +52,7 @@ export default function PendingApprovalScreen() {
   };
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, hasPattern && styles.screenTransparent]}>
       {/* ICON */}
       <View style={[styles.iconCircle, isRejected && styles.iconCircleError]}>
         <Text style={styles.icon}>{isRejected ? "⚠️" : "⏳"}</Text>
@@ -119,6 +121,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: spacing.containerMargin,
+  },
+  screenTransparent: {
+    backgroundColor: "transparent",
   },
 
   iconCircle: {

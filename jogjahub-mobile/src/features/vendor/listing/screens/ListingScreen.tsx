@@ -322,7 +322,7 @@ export default function ListingScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.surface },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   header: {
     position: 'absolute',
     top: 0,

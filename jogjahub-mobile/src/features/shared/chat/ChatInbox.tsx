@@ -118,7 +118,7 @@ export default function ChatInbox({ role, open, onUnread }: {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F8F9FF' },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   controls: { paddingHorizontal: 16, paddingTop: 16, gap: 13 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderWidth: 1, borderColor: '#D8E0EC', borderRadius: 24, backgroundColor: 'white' },
   input: { flex: 1, minHeight: 48, color: '#121C2A' },

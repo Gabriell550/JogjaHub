@@ -4,6 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { apiErrorMessage } from '../../../../api/apiErrorMessage';
 import { demoEscrowApi, demoModeLabel, type DemoDestination } from '../../../../api/demoEscrowApi';
 import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
+import { useHasPatternBackground } from '../../../../components/JogjaPatternBackground';
 import { EscrowButton, escrowStyles } from '../../../shared/payments/DemoEscrowList';
 
 const empty: DemoDestination = { type: 'bank', provider: '', number: '', holder: '' };
@@ -14,6 +15,7 @@ const options = [
 ] as const;
 
 export default function DemoPayoutDestinationScreen() {
+  const hasPattern = useHasPatternBackground();
   const [form, setForm] = useState<DemoDestination>(empty);
   const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -63,7 +65,7 @@ export default function DemoPayoutDestinationScreen() {
   }
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={escrowStyles.content}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[escrowStyles.content, hasPattern && escrowStyles.transparentContent]}>
       <Text style={escrowStyles.notice}>{demoModeLabel}</Text>
       {loading ? <CapybaraLoader label="Memuat tujuan pencairan..." /> : loadError ? (
         <>

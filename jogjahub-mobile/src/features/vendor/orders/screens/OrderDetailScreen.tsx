@@ -196,7 +196,7 @@ export default function OrderDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.surface },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: spacing.containerMargin, paddingTop: spacing.sectionGap },
   alertHeader: { alignItems: 'center', marginBottom: spacing.stackLg },
   bellCircle: {

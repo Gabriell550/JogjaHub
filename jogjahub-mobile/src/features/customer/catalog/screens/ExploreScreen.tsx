@@ -210,7 +210,7 @@ function useShops(categoryId: number | undefined, query: string) {
 }
 
 const styles = StyleSheet.create({
-  screen: { backgroundColor: customerColors.canvas },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: { gap: 20, paddingBottom: 32 },
   toolbar: { paddingVertical: 10, gap: 8, backgroundColor: customerColors.canvas, borderBottomWidth: 1, borderBottomColor: customerColors.border },
   search: { marginHorizontal: 16, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10,

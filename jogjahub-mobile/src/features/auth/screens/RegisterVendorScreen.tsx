@@ -10,6 +10,7 @@ import { colors, typography, spacing, radius } from '../../../constants/theme';
 import { Input } from '../../../components/Input/Input';
 import { Button } from '../../../components/Button/Button';
 import { FileUploadField } from '../../../components/FileUploadField/FileUploadField';
+import { useHasPatternBackground } from '../../../components/JogjaPatternBackground';
 import CategoryMultiSelect from '../components/CategoryMultiSelect';
 import { MapPickerModal, type Coordinate } from '../components/MapPickerModal';
 import { useRegister } from '../hooks/useRegister';
@@ -40,6 +41,7 @@ export default function RegisterVendorScreen() {
   const navigation = useNavigation<RegisterVendorNav>();
   const route = useRoute<RegisterVendorRoute>();
   const dispatch = useDispatch();
+  const hasPattern = useHasPatternBackground();
 
   // Mode 'resubmit' = form registrasi awal dipakai tenant rejected untuk
   // mengajukan ulang (hanya unggah dokumen, data lama dipertahankan).
@@ -243,10 +245,10 @@ export default function RegisterVendorScreen() {
 
   return (
     <KeyboardAvoidingView 
-      style={styles.screen} 
+      style={[styles.screen, hasPattern && styles.screenTransparent]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <ScrollView style={[styles.screen, hasPattern && styles.screenTransparent]} contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <Pressable onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={12}>
             <ArrowLeft size={24} color={colors.onSurface} />
@@ -470,6 +472,7 @@ export default function RegisterVendorScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
+  screenTransparent: { backgroundColor: 'transparent' },
   content: { padding: spacing.containerMargin, paddingTop: 60, paddingBottom: spacing.sectionGap },
   header: { marginBottom: spacing.stackXl },
   backBtn: { marginBottom: spacing.stackLg },

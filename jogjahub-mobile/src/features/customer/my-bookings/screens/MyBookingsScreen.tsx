@@ -267,7 +267,7 @@ export default function MyBookingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F8F9FF' },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: { padding: 16, paddingBottom: 128 },
   header: { gap: 8, marginBottom: 16 },
   title: { fontSize: 28, fontWeight: '800', color: '#121C2A' },

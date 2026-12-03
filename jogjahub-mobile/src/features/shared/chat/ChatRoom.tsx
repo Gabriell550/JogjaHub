@@ -110,7 +110,7 @@ export default function ChatRoom({ role, id, initialDraft = '' }: { role: ChatRo
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.surface },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   list: { padding: 16, gap: 10 },
   bubble: { alignSelf: 'flex-start', maxWidth: '85%', borderRadius: radius.md, borderBottomLeftRadius: 4, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DFE5F0', padding: 12 },
   own: { alignSelf: 'flex-end', borderBottomLeftRadius: radius.md, borderBottomRightRadius: 4, backgroundColor: '#FFF0E6', borderColor: '#EFD7C4' },
