@@ -116,7 +116,7 @@ export default function VendorDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: customerColors.canvas },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   header: { paddingHorizontal: 20, paddingVertical: 8 },
   backButton: {
     width: 48, height: 48, alignItems: 'center', justifyContent: 'center',

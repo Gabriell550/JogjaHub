@@ -4,6 +4,7 @@ import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { apiErrorMessage } from '../../../api/apiErrorMessage';
 import { demoModeLabel, type EscrowPage } from '../../../api/demoEscrowApi';
 import { CapybaraLoader } from '../../../components/CapybaraLoader/CapybaraLoader';
+import { useHasPatternBackground } from '../../../components/JogjaPatternBackground';
 import { colors, radius, typography } from '../../../constants/theme';
 import type { BookingRecord } from '../../../types/bookingRecord';
 
@@ -21,6 +22,7 @@ export default function DemoEscrowList({ load, emptyMessage, header, renderOrder
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const focused = useIsFocused();
+  const hasPattern = useHasPatternBackground();
   const reload = useCallback(() => setAttempt(value => value + 1), []);
 
   useFocusEffect(useCallback(() => {
@@ -45,7 +47,7 @@ export default function DemoEscrowList({ load, emptyMessage, header, renderOrder
 
   const visible = result?.meta.current_page === page ? result : undefined;
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={escrowStyles.content}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[escrowStyles.content, hasPattern && escrowStyles.transparentContent]}>
       <Text style={escrowStyles.notice}>{demoModeLabel}</Text>
       {header}
       {loading && <CapybaraLoader size={visible?.data.length ? 'sm' : 'md'} label="Memuat transaksi..." />}
@@ -72,6 +74,7 @@ export function EscrowButton({ label, disabled = false, onPress }: { label: stri
 
 export const escrowStyles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 32, gap: 12, flexGrow: 1, backgroundColor: colors.surface },
+  transparentContent: { backgroundColor: 'transparent' },
   card: { gap: 8, padding: 14, borderRadius: radius.md, backgroundColor: colors.surfaceContainerLowest },
   heading: { ...typography.titleMd, color: colors.navy },
   notice: { color: colors.onPrimaryFixed, backgroundColor: colors.primaryFixed, borderRadius: radius.md, padding: 12 },
@@ -79,7 +82,7 @@ export const escrowStyles = StyleSheet.create({
   buttonLabel: { ...typography.labelLg, color: colors.onNavy, textAlign: 'center' },
   disabled: { opacity: 0.55 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  input: { minHeight: 48, color: colors.onSurface, padding: 12, borderWidth: 1, borderColor: colors.outline, borderRadius: radius.md },
-  option: { minHeight: 48, paddingHorizontal: 12, justifyContent: 'center', borderWidth: 1, borderColor: colors.outline, borderRadius: radius.md },
+  input: { minHeight: 48, color: colors.onSurface, padding: 12, borderWidth: 1, borderColor: colors.outline, borderRadius: radius.md, backgroundColor: colors.surfaceContainerLowest },
+  option: { minHeight: 48, paddingHorizontal: 12, justifyContent: 'center', borderWidth: 1, borderColor: colors.outline, borderRadius: radius.md, backgroundColor: colors.surfaceContainerLowest },
   selected: { backgroundColor: colors.primaryFixed, borderColor: colors.primary },
 });

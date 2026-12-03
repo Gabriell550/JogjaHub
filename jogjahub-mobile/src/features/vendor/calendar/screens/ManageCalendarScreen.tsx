@@ -1088,7 +1088,7 @@ const styles = StyleSheet.create({
   sunday: { color: '#BE123C' },
   capacityTrack: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: '#F1F5F9', marginBottom: 12 },
   capacityFill: { height: '100%', borderRadius: 3, backgroundColor: '#EA580C' },
-  screen: { flex: 1, backgroundColor: '#F8F9FC' },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: { alignSelf: 'center', width: '100%', maxWidth: tenantLayout.maxContentWidth, paddingHorizontal: 16, paddingTop: 14 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingBottom: 6, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
   headerButton: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },

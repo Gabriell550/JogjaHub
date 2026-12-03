@@ -184,12 +184,12 @@ function ServiceDetail({ route, navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: customerColors.canvas },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   header: { backgroundColor: colors.primaryFixed, paddingHorizontal: 20, paddingVertical: 8 },
   back: { minHeight: 48, minWidth: 48, alignSelf: 'flex-start', alignItems: 'center', justifyContent: 'center' },
   state: { flex: 1, padding: 20, justifyContent: 'center', alignItems: 'center', gap: 8 },
   content: { gap: 18, paddingBottom: 16 },
-  hero: { backgroundColor: customerColors.canvas, gap: 10, paddingHorizontal: 18, paddingBottom: 6 },
+  hero: { backgroundColor: 'transparent', gap: 10, paddingHorizontal: 18, paddingBottom: 6 },
   title: { ...typography.headlineLg, fontSize: 24, color: colors.navy },
   meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12 },
   vendorLink: { minHeight: 48, justifyContent: 'center', flexShrink: 1 },

@@ -9,6 +9,7 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PresenceChannel;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
@@ -28,7 +29,7 @@ use Illuminate\Queue\SerializesModels;
  * ShouldBroadcast (bukan ShouldBroadcastNow) agar dikirim via queue,
  * sehingga HTTP response tidak terhambat oleh proses broadcast.
  */
-class MessageSent implements ShouldBroadcast
+class MessageSent implements ShouldBroadcast, ShouldRescue
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

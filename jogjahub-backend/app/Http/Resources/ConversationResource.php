@@ -40,9 +40,11 @@ class ConversationResource extends JsonResource
             ],
             'tenant' => [
                 'id'         => $this->tenant->id,
-                'name'       => $this->tenant->name,
-                'avatar_url' => $this->tenant->avatar_url
-                    ? asset('storage/' . $this->tenant->avatar_url)
+                'name'       => $this->tenant->tenantProfile?->business_name ?: $this->tenant->name,
+                'categories' => $this->when($this->tenant->tenantProfile?->relationLoaded('categories'),
+                    fn () => $this->tenant->tenantProfile->categories->pluck('name')->values()),
+                'avatar_url' => ($logo = $this->tenant->tenantProfile?->logo_url ?: $this->tenant->avatar_url)
+                    ? asset('storage/' . $logo)
                     : null,
             ],
 

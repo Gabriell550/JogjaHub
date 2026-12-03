@@ -146,7 +146,7 @@ export default function ServiceDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.surface },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   photoPlaceholder: {
     backgroundColor: colors.surfaceContainerHigh,
     alignItems: 'center',

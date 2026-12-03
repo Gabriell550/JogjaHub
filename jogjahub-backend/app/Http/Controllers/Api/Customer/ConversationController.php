@@ -31,7 +31,7 @@ class ConversationController extends Controller
     {
         $conversations = $request->user()
             ->conversationsAsCustomer()
-            ->with(['customer', 'tenant', 'latestMessage'])
+            ->with(['customer', 'tenant.tenantProfile.categories', 'latestMessage'])
             ->latest('updated_at')
             ->get();
 
@@ -90,7 +90,7 @@ class ConversationController extends Controller
         return response()->json([
             'success' => true,
             'data'    => new ConversationResource(
-                $conversation->load(['customer', 'tenant', 'latestMessage'])
+                $conversation->load(['customer', 'tenant.tenantProfile', 'latestMessage'])
             ),
         ], 201);
     }

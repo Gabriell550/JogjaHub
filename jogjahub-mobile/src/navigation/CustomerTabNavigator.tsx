@@ -12,10 +12,23 @@ import ExploreScreen from '../features/customer/catalog/screens/ExploreScreen';
 import ChatInbox from '../features/shared/chat/ChatInbox';
 import { chatApi } from '../api/chatApi';
 import { RubberDockTabBar, type RubberDockPanel } from './RubberDockTabBar';
+import { FocusedJogjaPatternBackground, withJogjaPattern } from '../components/JogjaPatternBackground';
 import type { CustomerStackParamList, CustomerTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<CustomerTabParamList>();
 type CustomerStackNavigation = NativeStackNavigationProp<CustomerStackParamList>;
+
+const HomeWithPattern = withJogjaPattern(HomeScreen, 'customer');
+const ExploreWithPattern = withJogjaPattern(ExploreScreen, 'customer');
+const MyBookingsWithPattern = withJogjaPattern(MyBookingsScreen, 'customer');
+const CustomerProfileWithPattern = withJogjaPattern(CustomerProfileScreen, 'customer');
+
+function CustomerBrand() {
+  return <View style={styles.brand}>
+    <Image accessibilityLabel="JogjaHub" source={require('../assets/images/logo.png')} resizeMode="contain" style={styles.logo} />
+    <Text style={styles.city}>Jogja</Text>
+  </View>;
+}
 
 const panels = {
   Home: {
@@ -90,41 +103,40 @@ export function CustomerTabNavigator() {
       >
         <Tab.Screen
           name="Home"
-          component={HomeScreen}
+          component={HomeWithPattern}
           options={{ headerShown: false, tabBarLabel: 'Beranda', tabBarIcon: ({ color, size }) => <Home color={color} size={size} /> }}
         />
         <Tab.Screen
           name="Explore"
-          component={ExploreScreen}
+          component={ExploreWithPattern}
           options={{ title: 'Jelajah', headerTitleAlign: 'left', headerShadowVisible: false,
-            headerTitle: () => <View style={styles.brand}>
-              <Image accessibilityLabel="JogjaHub" source={require('../assets/images/logo.png')} resizeMode="contain" style={styles.logo} />
-              <Text style={styles.city}>Jogja</Text>
-            </View>,
+            headerTitle: CustomerBrand,
             tabBarIcon: ({ color, size }) => <Compass color={color} size={size} /> }}
         />
         <Tab.Screen
           name="MyBookings"
-          component={MyBookingsScreen}
-          options={{ tabBarLabel: 'Pesanan', tabBarIcon: ({ color, size }) => <CalendarCheck color={color} size={size} /> }}
+          component={MyBookingsWithPattern}
+          options={{ title: 'JogjaHub', headerTitleAlign: 'left', headerShadowVisible: false, headerTitle: CustomerBrand, tabBarLabel: 'Pesanan', tabBarIcon: ({ color, size }) => <CalendarCheck color={color} size={size} /> }}
         />
         <Tab.Screen
           name="Messages"
           options={{
             title: 'Pesan',
-            headerShown: false,
+            headerTitle: CustomerBrand,
+            headerTitleAlign: 'left',
+            headerShadowVisible: false,
             tabBarBadge: unread ? (unread > 99 ? '99+' : unread) : undefined,
             tabBarAccessibilityLabel: unread ? 'Pesan, ' + unread + ' belum dibaca' : 'Pesan',
             tabBarIcon: ({ color, size }) => <MessageCircle color={color} size={size} />,
           }}
         >
-          {({ navigation }: BottomTabScreenProps<CustomerTabParamList, 'Messages'>) => <ChatInbox role="customer" onUnread={setUnread}
-            onNotifications={() => navigation.getParent<CustomerStackNavigation>()?.navigate('Notifications')}
-            open={(id, name) => navigation.getParent<CustomerStackNavigation>()?.navigate('CustomerChatRoom', { id, name })} />}
+          {({ navigation }: BottomTabScreenProps<CustomerTabParamList, 'Messages'>) => (<FocusedJogjaPatternBackground variant="customer"><ChatInbox role="customer" onUnread={setUnread}
+
+            open={(id, name) => navigation.getParent<CustomerStackNavigation>()?.navigate('CustomerChatRoom', { id, name })} /></FocusedJogjaPatternBackground>)}
         </Tab.Screen>
         <Tab.Screen
           name="Profile"
-          component={CustomerProfileScreen}
+          component={CustomerProfileWithPattern}
           options={{ tabBarLabel: 'Profil', tabBarIcon: ({ color, size }) => <User color={color} size={size} /> }}
         />
       </Tab.Navigator>

@@ -66,11 +66,11 @@ function Detail({ role, uuid }: { role: "customer" | "tenant"; uuid: string }) {
           {tenant && booking.status === "pending" && (
             <div className="flex flex-wrap gap-2">
               <ActionButton disabled={action.busy} onClick={() => perform("status", { status: "confirmed" })}>Terima pesanan</ActionButton>
-              <ActionButton disabled={action.busy} onClick={() => perform("status", { status: "cancelled" })}>Tolak pesanan</ActionButton>
+              {!booking.payment?.fund_status && <ActionButton disabled={action.busy} onClick={() => perform("status", { status: "cancelled" })}>Tolak pesanan</ActionButton>}
             </div>
           )}
           {tenant && booking.can_mark_fulfilled === true && (
-            <ActionButton disabled={action.busy} onClick={() => perform("mark-fulfilled")}>{booking.demo_pickup ? "Siap diambil" : "Selesai dikerjakan"}</ActionButton>
+            <ActionButton disabled={action.busy} onClick={() => perform("mark-fulfilled")}>{booking.demo_pickup ? "Siap diambil" : booking.payment?.fund_status && !booking.slot && !booking.check_in_date ? "Siap diantar" : "Selesai dikerjakan"}</ActionButton>
           )}
           {!tenant && (
             <div className="space-y-3">

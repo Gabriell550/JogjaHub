@@ -55,7 +55,7 @@ export default function PaymentSuccessScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.surface },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 22 },
   receipt: { width: '100%', maxWidth: 440, gap: 12 },
   halo: { alignSelf: 'center', padding: 14, borderRadius: 80, backgroundColor: colors.primaryFixed, marginBottom: 8 },

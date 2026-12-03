@@ -179,12 +179,20 @@ class DemoEscrowTest extends TestCase
         $this->postJson($path, array_replace($payload, ['demo_expected_amount' => 1]))
             ->assertUnprocessable()->assertJsonValidationErrors('demo_expected_amount');
         $uuid = $this->postJson($path, $payload)->assertCreated()
-            ->assertJsonPath('data.status', 'confirmed')
+            ->assertJsonPath('data.status', 'pending')
             ->assertJsonPath('data.payment.status', 'paid')
             ->assertJsonPath('data.payment.fund_status', 'held')
             ->assertJsonPath('data.whatsapp_url', null)->assertJsonPath('payment_url', null)
             ->json('data.uuid');
         $this->postJson($path, $payload)->assertCreated()->assertJsonPath('data.uuid', $uuid);
+        Sanctum::actingAs($service->tenant->user);
+        $tenantPath = "/api/v1/tenant/bookings/$uuid";
+        $this->postJson("$tenantPath/mark-fulfilled")->assertUnprocessable();
+        $this->patchJson("$tenantPath/status", ['status' => 'cancelled'])->assertUnprocessable();
+        $this->patchJson("$tenantPath/status", ['status' => 'confirmed'])->assertOk()
+            ->assertJsonPath('data.status', 'confirmed');
+        Sanctum::actingAs($customer);
+        $this->postJson("/api/v1/customer/bookings/$uuid/confirm-completion")->assertUnprocessable();
         return $uuid;
     }
 

@@ -111,7 +111,7 @@ export function CustomerBookingsPage({ view }: { view: BookingsView }) {
                     <span className={`inline-flex min-h-8 w-fit items-center rounded-full px-3 text-xs font-bold ${
                       booking.status === "confirmed" || booking.status === "completed" ? "bg-green-100 text-green-900" :
                         booking.status === "cancelled" ? "bg-slate-100 text-slate-700" : "bg-amber-100 text-amber-900"
-                    }`}>{booking.status === "pending" ? "Menunggu pembayaran" : bookingStatusLabels[booking.status]}</span>
+                    }`}>{booking.status === "pending" ? (booking.payment?.status === "paid" ? "Menunggu tenant" : "Menunggu pembayaran") : bookingStatusLabels[booking.status]}</span>
                   </div>
                   <div className="mt-4 grid gap-2 border-t border-[#E6EEFF] pt-4 text-sm text-[#263449] sm:grid-cols-2">
                     <p><span className="font-semibold">Total pesanan</span> {rupiah(booking.total_amount)}</p>

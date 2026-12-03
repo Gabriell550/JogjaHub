@@ -19,6 +19,7 @@ import { useCatalog, type CatalogCard, type CatalogCoordinates, type CatalogSort
 import CustomerPhoto from '../../catalog/components/CustomerPhoto';
 import CategoryGrid from '../components/CategoryGrid';
 import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
+import { JogjaPatternBackground } from '../../../../components/JogjaPatternBackground';
 
 const mapImage = require('../../../../assets/images/yogyakarta-map.png');
 const filters: { label: string; sort?: CatalogSort }[] = [
@@ -301,7 +302,8 @@ export default function HomeScreen({ navigation }: Props) {
       </ScrollView>
 
       <Modal visible={mapVisible} animationType="slide" onRequestClose={() => setMapVisible(false)}>
-        <SafeAreaView style={styles.screen}>
+        <JogjaPatternBackground variant="customer" paused={!mapVisible}>
+          <SafeAreaView style={styles.screen}>
           <View style={styles.header}>
             <Text accessibilityRole="header" style={styles.heading}>Lokasi Vendor</Text>
             <IconButton icon="close" label="Tutup peta" onPress={() => setMapVisible(false)} />
@@ -322,10 +324,12 @@ export default function HomeScreen({ navigation }: Props) {
             </View>)}
           </ScrollView>
         </SafeAreaView>
+        </JogjaPatternBackground>
       </Modal>
 
       <Modal visible={cartVisible} animationType="slide" onRequestClose={() => setCartVisible(false)}>
-        <SafeAreaView style={styles.screen}>
+        <JogjaPatternBackground variant="customer" paused={!cartVisible}>
+          <SafeAreaView style={styles.screen}>
           <View style={styles.header}>
             <Text accessibilityRole="header" style={styles.heading}>Keranjang Layanan</Text>
             <IconButton icon="close" label="Tutup keranjang" onPress={() => setCartVisible(false)} />
@@ -341,6 +345,7 @@ export default function HomeScreen({ navigation }: Props) {
             </View>)}
           </ScrollView>
         </SafeAreaView>
+        </JogjaPatternBackground>
       </Modal>
     </SafeAreaView>
   );
@@ -354,7 +359,7 @@ function IconButton({ icon, label, count, onPress }: { icon: Icon; label: string
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F8F9FF' },
+  screen: { flex: 1, backgroundColor: 'transparent' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 58, paddingHorizontal: 12, gap: 4 },
   headerActions: { flexDirection: 'row', alignItems: 'center' },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

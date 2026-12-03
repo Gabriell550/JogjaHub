@@ -10,6 +10,7 @@ import { IncomingOrderPopup } from '../features/vendor/orders/components/Incomin
 import { bookingApi } from '../api/bookingApi';
 import type { BookingRecord } from '../types/bookingRecord';
 import ManageCalendarScreen from '../features/vendor/calendar/screens/ManageCalendarScreen';
+import { withJogjaPattern } from '../components/JogjaPatternBackground';
 import { RubberDockTabBar, type RubberDockPanel } from './RubberDockTabBar';
 import { TenantDockLayoutContext } from './TenantDockLayoutContext';
 import { closedDockHeight } from './tenantDockGeometry';
@@ -21,6 +22,7 @@ import type { VendorTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<VendorTabParamList>();
 const nativeTenantDock = Platform.OS === 'ios' || Platform.OS === 'android';
+const ManageCalendarWithPattern = withJogjaPattern(ManageCalendarScreen, 'tenant');
 
 const panels = {
   Dashboard: {
@@ -153,7 +155,7 @@ export function VendorTabNavigator() {
       />
       <Tab.Screen
         name="Calendar"
-        component={ManageCalendarScreen}
+        component={ManageCalendarWithPattern}
         options={{ tabBarLabel: 'Kalender', tabBarIcon: ({ color, size }) => <Calendar color={color} size={size} /> }}
       />
       <Tab.Screen
