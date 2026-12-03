@@ -212,7 +212,10 @@ export default function HomeScreen({ navigation }: Props) {
           <CategoryGrid
             categories={categories}
             onSelectCategory={(categoryId, title) => {
-              if (title.trim().toLowerCase().includes('beauty')) {
+              const normalized = title.trim().toLowerCase();
+              if (normalized.includes('penginapan') || normalized.includes('hotel')) {
+                stack?.navigate('HotelBooking');
+              } else if (normalized.includes('beauty')) {
                 stack?.navigate('BeautyStyle', { categoryId, title });
               } else {
                 stack?.navigate('Catalog', { categoryId, title });
