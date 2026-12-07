@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ROUTES } from "@/src/constants/routes";
 import { formatAddress } from "@/src/lib/formatAddress";
 import { apiGet } from "@/src/lib/api";
@@ -19,6 +20,25 @@ interface ServicesResponse extends PaginatedServices {
 
 function getServiceImage(service: Service) {
   return service.photos?.find((photo) => photo.is_primary)?.full_url ?? service.photos?.[0]?.full_url;
+}
+
+function CatalogPhoto({ service }: { service: Service }) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const urls = [getServiceImage(service), ...(service.photos ?? []).map((photo) => photo.full_url)];
+  const src = urls.find((url) => url && !failed.includes(url));
+
+  return src ? (
+    <Image
+      key={src}
+      src={src}
+      alt=""
+      fill
+      unoptimized
+      onError={() => setFailed((previous) => [...previous, src])}
+    />
+  ) : (
+    <span className="micro" aria-hidden="true">{service.subcategory?.name ?? "Layanan JogjaHub"}</span>
+  );
 }
 
 function CategoryFilters({
@@ -62,7 +82,7 @@ function CategoryFilters({
   );
 }
 
-export function ServiceDiscovery({ fullBleed = false }: { fullBleed?: boolean }) {
+export function ServiceDiscovery({ fullBleed = false, landing = false }: { fullBleed?: boolean; landing?: boolean }) {
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [categoryError, setCategoryError] = useState("");
   const [categoriesLoading, setCategoriesLoading] = useState(true);
@@ -137,6 +157,108 @@ export function ServiceDiscovery({ fullBleed = false }: { fullBleed?: boolean })
     setSearch("");
     setSelectedCategory(null);
     setPage(1);
+  }
+
+  if (landing) {
+    const filtered = Boolean(search.trim() || selectedCategory !== null);
+    const selectedCategoryName = categories.find((category) => category.id === selectedCategory)?.name;
+    const filters = categoryError ? (
+      <div className="catalog-filter-status" role="alert">
+        <p>Kategori belum dapat dimuat.</p>
+        <button type="button" onClick={() => {
+          setCategoryError("");
+          setCategoriesLoading(true);
+          setCategoryRequest((request) => request + 1);
+        }}>Coba lagi</button>
+      </div>
+    ) : categoriesLoading ? (
+      <p role="status">Memuat kategori…</p>
+    ) : (
+      <CategoryFilters categories={categories} selectedCategory={selectedCategory} onSelect={selectCategory} />
+    );
+
+    return (
+      <section id="layanan" className="frame catalog">
+        <h2 tabIndex={-1}>Temukan layanan wisuda</h2>
+        <div className="catalog-tools">
+          <div role="search">
+            <label htmlFor="landing-search">Cari layanan atau vendor</label>
+            <input
+              id="landing-search"
+              type="search"
+              value={search}
+              placeholder="Contoh, MUA atau sewa kebaya"
+              onChange={(event) => changeSearch(event.target.value)}
+            />
+          </div>
+          <div className="wide-filters">
+            <p className="catalog-filter-label">Filter kategori</p>
+            {filters}
+          </div>
+          <details className="compact-filters">
+            <summary>Filter kategori{selectedCategoryName && ` · ${selectedCategoryName}`}</summary>
+            {filters}
+          </details>
+        </div>
+        <div className="catalog-summary">
+          <p role="status">
+            {servicesLoading ? "Memuat layanan…" : !servicesError && pagination ? `${pagination.total} layanan ditemukan` : ""}
+          </p>
+          {filtered && <button type="button" onClick={resetFilters}>Reset filter</button>}
+        </div>
+        {servicesError ? (
+          <div className="catalog-state" role="alert">
+            <h3>Layanan belum dapat dimuat</h3>
+            <button type="button" onClick={() => {
+              setServicesLoading(true);
+              setServicesError("");
+              setServicesRequest((request) => request + 1);
+            }}>Coba lagi</button>
+          </div>
+        ) : (
+          <div className="catalog-results" aria-busy={servicesLoading}>
+            {services.map((service) => (
+              <Link
+                className="listing"
+                key={service.id}
+                href={`${ROUTES.services}/${service.id}`}
+                aria-label={`Lihat detail ${service.name}`}
+              >
+                <div className="listing-copy">
+                  {service.subcategory && <p className="micro">{service.subcategory.name}</p>}
+                  <h3>{service.name}</h3>
+                  <p className="listing-business">{service.tenant?.business_name ?? "Vendor JogjaHub"}</p>
+                  {service.tenant?.address && <p>{formatAddress(service.tenant.address)}</p>}
+                  {service.description && <p className="listing-description line-clamp-2">{service.description}</p>}
+                  <div className="listing-meta">
+                    <p>
+                      <strong>{Number(service.price).toLocaleString("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 })}</strong>
+                      {service.price_type === "per_night" ? " per malam" : service.price_type === "per_session" ? " per sesi" : ""}
+                    </p>
+                    {service.reviews_avg_rating != null && <p>Rating {Number(service.reviews_avg_rating).toFixed(1)} / 5</p>}
+                  </div>
+                </div>
+                <div className="listing-media"><CatalogPhoto service={service} /></div>
+                <span className="detail">Lihat detail <span aria-hidden="true">↗</span></span>
+              </Link>
+            ))}
+            {!servicesLoading && !services.length && (
+              <div className="catalog-state">
+                <h3>{filtered ? "Layanan tidak ditemukan" : "Belum ada layanan yang ditampilkan"}</h3>
+                {filtered && <p>Coba kata kunci atau kategori lain.</p>}
+              </div>
+            )}
+          </div>
+        )}
+        {!servicesError && pagination && pagination.last_page > 1 && (
+          <nav className="pager" aria-label="Halaman katalog">
+            <button type="button" disabled={servicesLoading || page <= 1} onClick={() => setPage(page - 1)}>Sebelumnya</button>
+            <span role="status">Halaman {pagination.current_page} dari {pagination.last_page}</span>
+            <button type="button" disabled={servicesLoading || page >= pagination.last_page} onClick={() => setPage(page + 1)}>Selanjutnya</button>
+          </nav>
+        )}
+      </section>
+    );
   }
 
   return (
