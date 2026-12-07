@@ -225,6 +225,8 @@ export default function HomeScreen({ navigation }: Props) {
                 stack?.navigate('HotelBooking');
               } else if (normalized.includes('beauty')) {
                 stack?.navigate('BeautyStyle', { categoryId, title });
+              } else if (normalized.includes('gifting')) {
+                stack?.navigate('Gifting');
               } else {
                 stack?.navigate('Catalog', { categoryId, title });
               }

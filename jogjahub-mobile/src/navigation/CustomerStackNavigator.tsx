@@ -11,6 +11,7 @@ import BookingConfirmationScreen from '../features/customer/booking/screens/Book
 import PaymentSuccessScreen from '../features/customer/booking/screens/PaymentSuccessScreen';
 import HotelBookingScreen from '../features/customer/hotel/screens/HotelBookingScreen';
 import BeautyStyleScreen from '../features/customer/beauty/screens/BeautyStyleScreen';
+import GiftingRouteScreen from '../features/customer/gifting/screens/GiftingRouteScreen';
 import CatalogScreen from '../features/customer/catalog/screens/CatalogScreen';
 import CustomerServiceDetailScreen from '../features/customer/service-detail/screens/CustomerServiceDetailScreen';
 import VendorDetailScreen from '../features/customer/vendor-detail/screens/VendorDetailScreen';
@@ -24,6 +25,7 @@ const NotificationsWithPattern = withJogjaPattern(NotificationsScreen, 'customer
 const CatalogWithPattern = withJogjaPattern(CatalogScreen, 'customer');
 const HotelBookingWithPattern = withJogjaPattern(HotelBookingScreen, 'customer');
 const BeautyStyleWithPattern = withJogjaPattern(BeautyStyleScreen, 'customer');
+const GiftingWithPattern = withJogjaPattern(GiftingRouteScreen, 'customer');
 const CustomerServiceDetailWithPattern = withJogjaPattern(CustomerServiceDetailScreen, 'customer');
 const VendorDetailWithPattern = withJogjaPattern(VendorDetailScreen, 'customer');
 const PaymentSuccessWithPattern = withJogjaPattern(PaymentSuccessScreen, 'customer');
@@ -60,6 +62,7 @@ export function CustomerStackNavigator() {
       <Stack.Screen name="Catalog" component={CatalogWithPattern} />
       <Stack.Screen name="HotelBooking" component={HotelBookingWithPattern} />
       <Stack.Screen name="BeautyStyle" component={BeautyStyleWithPattern} />
+      <Stack.Screen name="Gifting" component={GiftingWithPattern} />
       <Stack.Screen name="ServiceDetail" component={CustomerServiceDetailWithPattern} />
       <Stack.Screen name="VendorDetail" component={VendorDetailWithPattern} />
       <Stack.Screen name="Booking" component={BookingScreen} />

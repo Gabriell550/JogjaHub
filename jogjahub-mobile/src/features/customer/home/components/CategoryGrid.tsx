@@ -10,6 +10,7 @@ import { customerColors as c } from '../../../../constants/theme/customer';
 
 interface CategoryGridProps {
   categories: { id: number; name: string }[];
+  selectedId?: number;
   onSelectCategory: (id: number, name: string) => void;
 }
 
@@ -47,6 +48,7 @@ const categoryThemes: Record<string, CategoryTheme> = {
 
 export default function CategoryGrid({
   categories,
+  selectedId,
   onSelectCategory,
 }: CategoryGridProps) {
   if (!categories.length) return null;
@@ -70,9 +72,10 @@ export default function CategoryGrid({
           return (
             <TouchableOpacity
               key={category.id}
-              style={styles.item}
+              style={[styles.item, selectedId === category.id && styles.selectedItem]}
               activeOpacity={0.7}
               accessibilityRole="button"
+              accessibilityState={{ selected: selectedId === category.id }}
               onPress={() =>
                 onSelectCategory(category.id, category.name)
               }
@@ -125,6 +128,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 4,
     gap: 8,
+  },
+
+  selectedItem: {
+    opacity: 0.8,
   },
 
   iconBox: {

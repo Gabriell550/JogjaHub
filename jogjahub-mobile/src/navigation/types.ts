@@ -67,6 +67,7 @@ export type CustomerStackParamList = {
   CustomerChatRoom: { id: number; name: string; draft?: string };
   HotelBooking: undefined;
   BeautyStyle: { categoryId?: number; title?: string; query?: string } | undefined;
+  Gifting: undefined;
   Catalog: { categoryId?: number; title?: string; query?: string };
   ServiceDetail: { serviceId: number | string };
   VendorDetail: {

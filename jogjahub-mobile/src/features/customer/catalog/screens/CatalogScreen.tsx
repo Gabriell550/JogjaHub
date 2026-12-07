@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useState, useMemo } from 'react';
+import { FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -316,19 +316,6 @@ export default function CatalogScreen({ hotelCatalog = false }: { hotelCatalog?:
             </View>
           </View>
         }
-        ListEmptyComponent={!loading && !error ? <View style={styles.empty}>
-          <Ionicons name={theme.icon} size={28} color={theme.ink} />
-          <Text style={styles.resultsTitle}>{hasFilters ? 'Tidak ada hasil yang cocok' : 'Belum ada layanan tersedia'}</Text>
-          {hasFilters && <Text style={styles.muted}>Coba kata kunci atau pilihan filter lain.</Text>}
-        </View> : undefined}
-        ListFooterComponent={
-          error ? <Pressable style={styles.footerButton} accessibilityRole="button" onPress={retry}>
-            <Text style={styles.action}>Layanan gagal dimuat. Coba lagi</Text>
-          </Pressable> : loading ? <CapybaraLoader size={cards.length > 0 ? 'sm' : 'md'} label="Memuat layanan..." />
-          : loadMore ? <Pressable style={styles.footerButton} accessibilityRole="button" onPress={loadMore}>
-            <Text style={styles.action}>Muat layanan lainnya</Text>
-          </Pressable> : undefined
-        }
         renderItem={({ item }) => (
           <ServiceDirectoryCard card={item} categoryName={name} onPress={() => openDetail(item.id)} />
         )}
@@ -354,7 +341,10 @@ export default function CatalogScreen({ hotelCatalog = false }: { hotelCatalog?:
                 <Text style={styles.footerActionText}>Layanan gagal dimuat. Coba lagi</Text>
               </Pressable>
             ) : loading ? (
-              <ActivityIndicator style={{ marginVertical: 20 }} color={DESIGN.primaryContainer} />
+              <CapybaraLoader
+                size={cards.length > 0 ? 'sm' : 'md'}
+                label="Memuat layanan..."
+              />
             ) : loadMore ? (
               <Pressable style={styles.footerActionBtn} onPress={loadMore}>
                 <Text style={styles.footerActionText}>Muat paket lainnya</Text>

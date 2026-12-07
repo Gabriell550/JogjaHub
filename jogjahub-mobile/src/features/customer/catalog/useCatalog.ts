@@ -13,7 +13,7 @@ export interface PublicService {
   bookings_count?: number;
   reviews_avg_rating?: number | string | null;
   reviews_count?: number;
-  subcategory?: { name: string; requires_time_slot: boolean };
+  subcategory?: { id?: number; name: string; requires_time_slot: boolean };
   tenant: {
     uuid: string;
     business_name: string;
@@ -36,6 +36,7 @@ export interface CatalogCard {
   description?: string;
   bookingsCount?: number;
   photoCount?: number;
+  subcategoryId?: string;
 }
 
 export type CatalogSort = 'popular' | 'rating' | 'nearby';
@@ -90,6 +91,7 @@ export function useCatalog(categoryId?: number, query = '', hotelsOnly = false, 
           serviceName: service.name,
           imageUrls: customerPhotoUrls(service.photos, service.tenant.logo_url),
           category: service.subcategory?.name ?? '',
+          subcategoryId: service.subcategory?.id == null ? undefined : String(service.subcategory.id),
           location: service.tenant.address?.city ?? '',
           priceFrom: Number(service.price),
           perNight: service.price_type === 'per_night',
