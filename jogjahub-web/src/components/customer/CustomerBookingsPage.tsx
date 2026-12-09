@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ApiError, apiGet, type Page } from "@/src/lib/api";
 import { ROUTES } from "@/src/constants/routes";
+import { CapybaraLoader } from "@/src/components/shared/CapybaraLoader";
 import { useAuth } from "@/src/hooks/useAuth";
 import type { BookingResource } from "@/src/types/booking";
 import { bookingCode, bookingSchedule, bookingStatusLabels, rupiah } from "@/src/features/booking/bookingDisplay";
@@ -33,13 +34,26 @@ export function CustomerBookingsPage({ view }: { view: BookingsView }) {
         setError("");
 
         try {
-          const firstPage = await apiGet<Page<BookingResource>>("/customer/bookings?page=1", controller.signal);
+          const bypassCache = requestNumber > 0;
+          const firstPage = await apiGet<Page<BookingResource>>(
+            "/customer/bookings?page=1&per_page=100",
+            controller.signal,
+            { bypassCache },
+          );
           const allBookings = [...firstPage.data];
 
-          for (let currentPage = 2; currentPage <= firstPage.meta.last_page; currentPage += 1) {
-            if (controller.signal.aborted) return;
-            const response = await apiGet<Page<BookingResource>>(`/customer/bookings?page=${currentPage}`, controller.signal);
-            allBookings.push(...response.data);
+          const lastPage = Math.min(firstPage.meta.last_page, 10);
+          if (lastPage > 1) {
+            const extraPages = await Promise.all(
+              Array.from({ length: lastPage - 1 }, (_, idx) =>
+                apiGet<Page<BookingResource>>(
+                  `/customer/bookings?page=${idx + 2}&per_page=100`,
+                  controller.signal,
+                  { bypassCache },
+                ),
+              ),
+            );
+            extraPages.forEach((response) => allBookings.push(...response.data));
           }
 
           if (!controller.signal.aborted) setBookings(allBookings);
@@ -90,8 +104,8 @@ export function CustomerBookingsPage({ view }: { view: BookingsView }) {
       </div>
 
       {loading ? (
-        <div role="status" aria-live="polite" className="border border-[var(--customer-border)] bg-[var(--customer-surface)] p-10 text-center text-[var(--customer-muted)]">
-          Memuat pesanan...
+        <div className="border border-[var(--customer-border)] bg-[var(--customer-surface)] py-6">
+          <CapybaraLoader label="Memuat pesanan..." size="md" />
         </div>
       ) : error ? (
         <div role="alert" className="border border-[#BA1A1A]/40 bg-[#FFF0EE] p-8 text-center">

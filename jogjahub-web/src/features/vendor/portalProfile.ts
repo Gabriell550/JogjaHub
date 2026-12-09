@@ -19,7 +19,15 @@ export const approvalLabel: Record<TenantStatus, string> = {
   rejected: "Ditolak",
 };
 
-export const PortalProfileContext = createContext<{ profile: PortalProfile; updateProfile: (profile: PortalProfile) => void } | null>(null);
+export interface PortalProfileContextValue {
+  profile: PortalProfile;
+  updateProfile: (profile: PortalProfile) => void;
+  hideBalance: boolean;
+  toggleHideBalance: () => void;
+  unreadChat: number;
+}
+
+export const PortalProfileContext = createContext<PortalProfileContextValue | null>(null);
 
 export function usePortalProfile() {
   const context = useContext(PortalProfileContext);

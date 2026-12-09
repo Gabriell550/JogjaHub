@@ -6,6 +6,7 @@ import { CUSTOMER_THEMES, useCustomerTheme, type CustomerTheme } from "@/src/com
 import { useAuth } from "@/src/hooks/useAuth";
 import { ApiError, apiGet, apiPost } from "@/src/lib/api";
 import { resolveAvatarUrl } from "@/src/lib/avatar";
+import { CapybaraLoader } from "@/src/components/shared/CapybaraLoader";
 import type { AuthUser } from "@/src/features/auth/types";
 
 interface CustomerProfileResponse {
@@ -245,8 +246,8 @@ export default function CustomerProfilePage() {
       {formError ? <p role="alert" className="border border-[#BA1A1A]/40 bg-[#FFF0EE] px-4 py-3 text-sm font-medium text-[#8F1712]">{formError}</p> : null}
 
       {isProfileLoading ? (
-        <div role="status" className="max-w-4xl border border-[var(--customer-border)] bg-[var(--customer-surface)] p-6 text-sm font-medium text-[var(--customer-muted)]">
-          Memuat profil...
+        <div className="max-w-4xl border border-[var(--customer-border)] bg-[var(--customer-surface)] p-6">
+          <CapybaraLoader label="Memuat profil..." size="md" />
         </div>
       ) : loadError ? (
         <div role="alert" className="max-w-4xl border border-[#BA1A1A]/40 bg-[var(--customer-surface)] p-6">

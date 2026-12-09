@@ -22,11 +22,12 @@ class ServiceController extends Controller
             'longitude' => 'required_if:sort,nearby|numeric|between:-180,180',
         ]);
         $sort = $filters['sort'] ?? null;
+        $perPage = max(1, min(50, (int) $request->integer('per_page', 15)));
         $services = Service::with(['tenant', 'subcategory.category'])
             ->withAvg('reviews', 'rating')
             ->withCount(['bookings as confirmed_bookings_count' => fn($query) => $query->whereIn('status', BookingStatus::accepted())])
             ->where('is_active', true)
-            ->whereHas('tenant', fn($q) => $q->where('status', 'approved')) // cuma tampilin tenant yang udah approved
+            ->whereIn('tenant_id', TenantProfile::where('status', 'approved')->select('id')) // cuma tampilin tenant yang udah approved
             ->when($request->subcategory_id, fn($q) => $q->where('subcategory_id', $request->subcategory_id))
             ->when($request->category_id, function ($q) use ($request) {
                 $q->whereHas('subcategory', fn($sq) => $sq->where('category_id', $request->category_id));
@@ -60,7 +61,7 @@ class ServiceController extends Controller
                         [$filters['latitude'], $filters['latitude'], $filters['longitude'], $filters['longitude']],
                     )->whereColumn('tenant_profiles.id', 'services.tenant_id'));
             })
-            ->orderBy('id')->paginate(15);
+            ->orderBy('id')->paginate($perPage);
 
         return ServiceResource::collection($services)->additional(['success' => true]);
     }
@@ -92,14 +93,17 @@ class ServiceController extends Controller
             'bookings as confirmed_bookings_count' => fn($q) => $q->whereIn('status', \App\Enums\BookingStatus::accepted()),
         ]);
 
-        $reviews = $service->bookings()
-            ->whereHas('review')
-            ->with('review')
-            ->get()
-            ->pluck('review');
+        $reviewStats = DB::table('reviews')
+            ->join('bookings', 'bookings.id', '=', 'reviews.booking_id')
+            ->where('bookings.service_id', $service->id)
+            ->whereNull('bookings.deleted_at')
+            ->selectRaw('COUNT(*) as reviews_count, AVG(reviews.rating) as reviews_avg')
+            ->first();
 
-        $service->reviews_count = $reviews->count();
-        $service->reviews_average_rating = $reviews->count() > 0 ? round($reviews->avg('rating'), 1) : null;
+        $service->reviews_count = (int) ($reviewStats->reviews_count ?? 0);
+        $service->reviews_average_rating = $service->reviews_count > 0
+            ? round((float) $reviewStats->reviews_avg, 1)
+            : null;
 
         return response()->json([
             'success' => true,

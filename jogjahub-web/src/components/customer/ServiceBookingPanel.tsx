@@ -7,7 +7,9 @@ import { ROUTES } from "@/src/constants/routes";
 import { ApiError, apiGet, apiPost, type Resource } from "@/src/lib/api";
 import { useAuth } from "@/src/hooks/useAuth";
 import { requestMessage } from "@/src/hooks/useApiRequest";
-import { ActionButton, Field, fieldClass, linkClass, RequestError } from "@/src/components/shared/OperationsUi";
+import { Field, fieldClass, linkClass, RequestError } from "@/src/components/shared/OperationsUi";
+import { CapybaraLoader } from "@/src/components/shared/CapybaraLoader";
+import styles from "@/src/components/shared/BookingButton.module.css";
 import { orderDate, rupiah } from "@/src/features/booking/bookingDisplay";
 import type { BookingResource } from "@/src/types/booking";
 import type { Service, TimeSlot } from "@/src/types/service";
@@ -170,13 +172,19 @@ export function ServiceBookingPanel({ service }: { service: Service }) {
     }
   }
 
-  if (!isHydrated) return <p role="status" className="mt-6">Memeriksa sesi...</p>;
+  if (!isHydrated) {
+    return (
+      <div className="mt-6 border border-[#E2BFB0] bg-[#FFF8F2] py-2">
+        <CapybaraLoader label="Memeriksa sesi..." size="sm" />
+      </div>
+    );
+  }
 
   if (!session) return (
     <div className="mt-6 border border-[#E2BFB0] bg-[#FFF0E5] p-5">
       <RequestError message={bookingError} />
       <p className="text-sm text-[#121C2A]">Masuk sebagai customer untuk memesan layanan ini.</p>
-      <Link href={`${ROUTES.login}?role=customer`} className="mt-3 inline-flex min-h-11 items-center border border-[#121C2A] bg-[#FF6B00] px-5 text-sm font-bold text-[#121C2A] transition-colors hover:bg-[#E85F00]">
+      <Link href={`${ROUTES.login}?role=customer`} className={`mt-3 ${styles.bookingButton}`}>
         Masuk untuk memesan
       </Link>
     </div>
@@ -190,12 +198,12 @@ export function ServiceBookingPanel({ service }: { service: Service }) {
       <p className="text-sm text-[#5A4136]">Mode demo · Pembayaran dan pencairan disimulasikan</p>
       <RequestError message={bookingError} />
       <RequestError message={availabilityError} retry={reloadQuote} />
-      {loading && <p role="status">Memuat ketersediaan...</p>}
+      {loading && <CapybaraLoader label="Memuat ketersediaan jadwal..." size="sm" />}
       {uncertain ? (
         <form onSubmit={submitBooking} className="space-y-3">
           <p className="text-sm">Checkout ini masih menunggu kepastian. Coba lagi untuk memeriksa checkout yang sama.</p>
           <p className="font-semibold">{paymentMethods[uncertain.demo_payment_method]} · {rupiah(uncertain.demo_expected_amount)}</p>
-          <ActionButton type="submit" className="w-full" disabled={submitting}>{submitting ? "Memproses..." : "Coba lagi checkout yang sama"}</ActionButton>
+          <button type="submit" className={`w-full ${styles.bookingButton}`} disabled={submitting}>{submitting ? "Memproses..." : "Coba lagi checkout yang sama"}</button>
         </form>
       ) : !restoring && !loading && !availabilityError && (
         <form onSubmit={submitBooking} className="space-y-4">
@@ -226,12 +234,22 @@ export function ServiceBookingPanel({ service }: { service: Service }) {
           </fieldset>
           <p className="font-semibold text-[#121C2A]" aria-live="polite">Total {isHotel && !nights ? "-" : rupiah(amount)} {isHotel && nights > 0 && <span className="text-sm font-normal text-[#5A4136]">· {nights} malam</span>}</p>
           {reviewQuote && <p role="status" className="text-sm text-[#A04100]">Periksa harga dan jadwal terbaru sebelum mengonfirmasi checkout.</p>}
-          <ActionButton variant="primary" type="submit" className="w-full" disabled={submitting || (scheduled && !slots.length)}>
+          <button type="submit" className={`w-full ${styles.bookingButton}`} disabled={submitting || (scheduled && !slots.length)}>
             {submitting ? "Memproses..." : "Simulasikan Pembayaran"}
-          </ActionButton>
+          </button>
         </form>
       )}
-      <Link href={ROUTES.dashboardOrders} className={linkClass}>Lihat pesanan saya</Link>
+      <div className="flex flex-wrap items-center gap-4 pt-1">
+        <Link href={ROUTES.dashboardOrders} className={linkClass}>Lihat pesanan saya</Link>
+        {service.tenant?.uuid ? (
+          <Link
+            href={`${ROUTES.dashboardChat}?tenant=${encodeURIComponent(service.tenant.uuid)}`}
+            className="inline-flex min-h-11 items-center gap-2 border border-[#A04100] bg-[#FFF0E5] px-4 text-sm font-bold text-[#A04100] transition-colors hover:bg-[#A04100] hover:text-[#FFF8F2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A04100]"
+          >
+            Chat tenant
+          </Link>
+        ) : null}
+      </div>
     </section>
   );
 }

@@ -30,17 +30,23 @@ export const bookingApi = {
     apiClient.post(`/customer/bookings/${bookingId}/review`, payload),
 
   listAllBookings: async (role: 'customer' | 'tenant') => {
-    const records: BookingRecord[] = [];
-    let page = 1;
-    let lastPage = 1;
-    do {
-      const { data } = await apiClient.get<{ data: BookingRecord[]; meta: { last_page: number } }>(
-        '/' + role + '/bookings', { params: { page } }
+    const first = await apiClient.get<{ data: BookingRecord[]; meta: { last_page: number } }>(
+      '/' + role + '/bookings',
+      { params: { page: 1, per_page: 100 } },
+    );
+    const records: BookingRecord[] = [...first.data.data];
+    const lastPage = Math.min(first.data.meta.last_page, 10);
+    if (lastPage > 1) {
+      const rest = await Promise.all(
+        Array.from({ length: lastPage - 1 }, (_, index) =>
+          apiClient.get<{ data: BookingRecord[]; meta: { last_page: number } }>(
+            '/' + role + '/bookings',
+            { params: { page: index + 2, per_page: 100 } },
+          ),
+        ),
       );
-      records.push(...data.data);
-      lastPage = data.meta.last_page;
-      page += 1;
-    } while (page <= lastPage);
+      rest.forEach((response) => records.push(...response.data.data));
+    }
     return records;
   },
 

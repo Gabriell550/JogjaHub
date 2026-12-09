@@ -4,17 +4,21 @@ namespace App\Http\Controllers\Api\Customer;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class CategoryController extends Controller
 {
     public function index()
     {
-        $categories =Category::with('subcategories')->get();
+        $categories = Cache::remember('public:categories:v2', 300, function () {
+            return Category::with('subcategories')->orderBy('id')->get()->toArray();
+        });
 
-        return response()->json([
-            'success' => true,
-            'data' => $categories,
-        ]);
+        return response()
+            ->json([
+                'success' => true,
+                'data' => $categories,
+            ])
+            ->header('Cache-Control', 'public, max-age=60');
     }
 }

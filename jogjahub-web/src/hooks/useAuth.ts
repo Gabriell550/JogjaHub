@@ -2,6 +2,7 @@
 
 import { createContext, createElement, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { authApi } from "@/src/features/auth/services/authApi";
+import { clearApiCache } from "@/src/lib/api";
 import { clearSession, getSession, setSession } from "@/src/lib/auth";
 import type {
   AuthSession,
@@ -48,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         tenantStatus: response.data.tenant_status,
         businessName: response.data.business_name,
       };
+      clearApiCache();
       setSession(newSession);
       setSessionState(newSession);
       return newSession;
@@ -61,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const response = await authApi.registerCustomer(payload);
       const newSession: AuthSession = { user: response.data.user, token: response.data.token };
+      clearApiCache();
       setSession(newSession);
       setSessionState(newSession);
       return newSession;
@@ -80,6 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
+    clearApiCache();
     clearSession();
     setSessionState(null);
   }, []);

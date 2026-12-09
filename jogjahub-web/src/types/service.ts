@@ -8,9 +8,14 @@ export interface ServiceSubcategory {
 }
 
 export interface ServiceTenant {
+  id?: number;
+  uuid?: string;
   business_name: string;
+  description?: string | null;
+  logo_url?: string | null;
   address?: TenantAddress | string | null;
   location?: { latitude: number; longitude: number } | null;
+  categories?: Array<{ id: number; name: string }>;
 }
 
 export interface ServicePhoto {

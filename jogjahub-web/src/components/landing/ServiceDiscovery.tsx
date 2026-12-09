@@ -6,6 +6,7 @@ import Image from "next/image";
 import { ROUTES } from "@/src/constants/routes";
 import { formatAddress } from "@/src/lib/formatAddress";
 import { apiGet } from "@/src/lib/api";
+import { CapybaraLoader } from "@/src/components/shared/CapybaraLoader";
 import type { PaginatedServices, Service, ServiceCategory } from "@/src/types/service";
 
 interface CategoriesResponse {
@@ -196,7 +197,7 @@ export function ServiceDiscovery({
   useEffect(() => {
     const controller = new AbortController();
     apiGet<CategoriesResponse>("/categories", controller.signal)
-      .then((response) => setCategories(response.data))
+      .then((response) => setCategories(Array.isArray(response.data) ? response.data : []))
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
           setCategoryError(error instanceof Error ? error.message : "Kategori layanan gagal dimuat.");
@@ -221,7 +222,7 @@ export function ServiceDiscovery({
       setServicesError("");
       apiGet<ServicesResponse>(`/services?${query.toString()}`, controller.signal)
         .then((response) => {
-          setServices(response.data);
+          setServices(Array.isArray(response.data) ? response.data : []);
           setPagination(response.meta);
         })
         .catch((error: unknown) => {
@@ -367,17 +368,8 @@ export function ServiceDiscovery({
         ) : (
           <div className="catalog-results" aria-busy={servicesLoading}>
             {servicesLoading && displayedServices.length === 0 ? (
-              <div className="listing-skeletons" aria-hidden="true">
-                {[0, 1, 2].map((index) => (
-                  <div key={index} className="listing-skeleton">
-                    <div className="listing-skeleton-copy">
-                      <span className="skel-line skel-sm" />
-                      <span className="skel-line skel-lg" />
-                      <span className="skel-line skel-md" />
-                    </div>
-                    <div className="listing-skeleton-media" />
-                  </div>
-                ))}
+              <div className="catalog-state" style={{ justifyItems: "center" }}>
+                <CapybaraLoader label="Memuat layanan wisuda..." size="md" />
               </div>
             ) : null}
 
@@ -566,8 +558,8 @@ export function ServiceDiscovery({
             </div>
 
             {servicesLoading ? (
-              <div role="status" aria-live="polite" className="border border-[var(--customer-border,#E2BFB0)] bg-[var(--customer-surface,#FFFCF8)] p-10 text-center text-[var(--customer-muted,#5A4136)]">
-                Memuat layanan...
+              <div className="border border-[var(--customer-border,#E2BFB0)] bg-[var(--customer-surface,#FFFCF8)] py-6">
+                <CapybaraLoader label="Memuat layanan..." size="md" />
               </div>
             ) : servicesError ? (
               <div role="alert" className="border border-[#E2BFB0] bg-[#FFF0E5] p-8 text-center">

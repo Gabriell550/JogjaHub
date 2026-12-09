@@ -18,12 +18,14 @@ class BookingController extends Controller
 
     public function index(Request $request)
     {
+        $perPage = max(1, min(100, (int) $request->integer('per_page', 15)));
+
         $bookings = Booking::where('customer_id', $request->user()->id)
             // Load relasi slot (single-slot) DAN slots (multi-slot hotel) + payment untuk total_amount
             ->with(['service.tenant', 'service.subcategory', 'slot', 'slots', 'review', 'payment'])
             ->latest()
             ->orderByDesc('id')
-            ->paginate(15);
+            ->paginate($perPage);
 
         return BookingResource::collection($bookings)->additional(['success' => true]);
     }

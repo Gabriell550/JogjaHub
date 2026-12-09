@@ -32,7 +32,9 @@ export interface BookingResource {
   issue_resolved_at?: string | null;
   issue_resolution?: string | null;
   payment?: {
+    amount?: number | string | null;
     status?: string | null;
+    paid_at?: string | null;
     fund_status?: FundStatus | null;
     platform_fee?: number | string | null;
     net_amount?: number | string | null;

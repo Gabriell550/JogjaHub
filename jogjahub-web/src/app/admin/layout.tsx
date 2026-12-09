@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { AdminSidebar } from "@/src/features/admin/components/AdminSidebar";
+import { CapybaraLoader } from "@/src/components/shared/CapybaraLoader";
 import { useAuth } from "@/src/hooks/useAuth";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -18,7 +19,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (!isHydrated || session?.user.role !== "admin") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FFF8F2]">
-        <p role="status" className="text-sm text-[#5A4136]">Memuat...</p>
+        <CapybaraLoader fullScreen label="Memuat sesi admin..." />
       </div>
     );
   }

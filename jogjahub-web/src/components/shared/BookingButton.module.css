@@ -1,0 +1,54 @@
+/* From Uiverse.io by Mike11jr - https://uiverse.io/Mike11jr/warm-zebra-80
+   MIT License, Copyright (c) Mike11jr (Mike Grün) */
+.bookingButton {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-block;
+  text-align: center;
+  padding: 1.1em 2em;
+  border: 2px solid #fff;
+  border-radius: 12px;
+  background: #ecd448;
+  color: #131313;
+  font-size: 15px;
+  font-weight: bolder;
+  box-shadow: 0 2px 0 2px #000;
+  cursor: pointer;
+  transition: background-color .3s, color .3s, box-shadow .3s, transform .3s;
+}
+
+.bookingButton::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 0;
+  width: 100px;
+  height: 120%;
+  background: #ff6700;
+  transform: skewX(30deg) translate(-150%, -50%);
+  transition: left .5s, transform .5s;
+}
+
+.bookingButton:not(:disabled):is(:hover, :focus-visible, :active) {
+  background-color: #4cc9f0;
+  color: #fff;
+  box-shadow: 0 2px 0 2px #0d3b66;
+}
+
+.bookingButton:not(:disabled):is(:hover, :focus-visible, :active)::before {
+  left: 100%;
+  transform: skewX(30deg) translate(150%, -50%);
+  transition-delay: .1s;
+}
+
+.bookingButton:not(:disabled):active { transform: scale(.9); }
+.bookingButton:not(:disabled):active::before { transition-delay: 0s; }
+.bookingButton:focus-visible { outline: 2px solid #0d3b66; outline-offset: 5px; }
+.bookingButton:disabled { opacity: .5; cursor: not-allowed; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bookingButton, .bookingButton::before { transition: none; }
+  .bookingButton:not(:disabled):active { transform: none; }
+}
