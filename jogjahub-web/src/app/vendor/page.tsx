@@ -21,15 +21,15 @@ export default function VendorDashboard() {
       <p className="break-words text-lg font-semibold text-[#5A4136]">{profile.business_name}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className={panelClass}>
-          <p className="text-sm text-[#4B596B]">Jumlah layanan</p>
-          <p className="mt-1 text-3xl font-bold">{services.data?.meta.total ?? "—"}</p>
-          {services.loading && <p role="status" className="text-sm">Memuat layanan...</p>}
+          <p className="font-mono text-xs font-bold uppercase tracking-[0.105em] text-[#5A4136]">Jumlah layanan</p>
+          <p className="font-display mt-2 text-3xl font-extrabold text-[#121C2A]">{services.data?.meta.total ?? "-"}</p>
+          {services.loading && <p role="status" className="text-sm text-[#5A4136]">Memuat layanan...</p>}
           <RequestError message={services.error} retry={services.reload} />
           <Link href={ROUTES.vendorServices} className={linkClass}>Kelola layanan</Link>
         </div>
         <div className={panelClass}>
-          <p className="text-sm text-[#4B596B]">Jumlah pesanan</p>
-          <p className="mt-1 text-3xl font-bold">{orders.data?.meta.total ?? "—"}</p>
+          <p className="font-mono text-xs font-bold uppercase tracking-[0.105em] text-[#5A4136]">Jumlah pesanan</p>
+          <p className="font-display mt-2 text-3xl font-extrabold text-[#121C2A]">{orders.data?.meta.total ?? "-"}</p>
           <Link href={ROUTES.vendorEarnings} className={linkClass}>Pendapatan</Link>
         </div>
       </div>

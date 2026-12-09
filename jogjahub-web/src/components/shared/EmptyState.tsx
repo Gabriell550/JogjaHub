@@ -5,9 +5,9 @@ interface EmptyStateProps {
 
 export function EmptyState({ title, description }: EmptyStateProps) {
   return (
-    <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
-      <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
-      {description ? <p className="mt-2 text-sm text-slate-500">{description}</p> : null}
+    <div className="border border-dashed border-[#E2BFB0] bg-[#FFFCF8] p-8 text-center">
+      <h3 className="font-display text-lg font-medium text-[#121C2A]">{title}</h3>
+      {description ? <p className="mt-2 text-sm text-[#5A4136]">{description}</p> : null}
     </div>
   );
 }

@@ -75,10 +75,10 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 
         if (item.disabled) {
           return (
-            <span key={item.href} className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#5A4136]/40">
+            <span key={item.href} className="flex cursor-not-allowed items-center gap-3 border border-transparent px-3 py-2.5 text-sm font-medium text-[#5A4136]/55">
               <Icon className="h-[18px] w-[18px] shrink-0" />
               <span>{item.label}</span>
-              <span className="ml-auto rounded-full bg-[#F8F9FF] px-2 py-0.5 text-[10px]">Segera Hadir</span>
+              <span className="ml-auto border border-[#E2BFB0] bg-[#FFF8F2] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#5A4136]">Segera</span>
             </span>
           );
         }
@@ -89,7 +89,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             href={item.href}
             onClick={onNavigate}
             aria-current={isActive ? "page" : undefined}
-            className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A04100] ${isActive ? "bg-[#FFF0E5] text-[#A04100]" : "text-[#121C2A] hover:bg-[#F8F9FF]"}`}
+            className={`flex min-h-11 items-center gap-3 border px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A04100] ${isActive ? "border-[#A04100] bg-[#FFF0E5] text-[#7B3200]" : "border-transparent text-[#121C2A] hover:bg-[#FFF0E5]/60"}`}
           >
             <Icon className="h-[18px] w-[18px] shrink-0" />
             <span>{item.label}</span>
@@ -111,20 +111,21 @@ export function AdminSidebar() {
 
   return (
     <>
-      {/* Mobile: top bar + hamburger (pola <details>/<summary> dari Navbar) */}
-      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-[#E6EEFF] bg-white px-4 py-3 lg:hidden">
-        <Link href="/admin" className="font-display text-lg font-bold text-[#121C2A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A04100]">
-          <span className="text-[#FF6B00]">J</span>ogjaHub Admin
+      {/* Mobile: top bar + menu */}
+      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-[#E2BFB0] bg-[#FFFCF8] px-4 py-3 lg:hidden">
+        <Link href="/admin" className="font-display text-xl font-extrabold tracking-[-0.06em] text-[#121C2A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A04100]">
+          <span className="text-[#7B3200]">Jogja</span>Hub <span className="font-mono text-xs font-bold uppercase tracking-[0.1em] text-[#A04100]">Admin</span>
         </Link>
         <details className="group relative">
-          <summary aria-label="Buka menu admin" className="grid h-11 w-11 cursor-pointer list-none place-items-center rounded-md border border-[#D3E2ED] text-[#121C2A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A04100] [&::-webkit-details-marker]:hidden">
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+          <summary aria-label="Buka menu admin" className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 border border-[#8E7164] bg-[#FFF8F2] px-3.5 text-sm font-semibold text-[#121C2A] hover:bg-[#FFF0E5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A04100] [&::-webkit-details-marker]:hidden">
+            <span>Menu</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
           </summary>
-          <div className="absolute right-0 top-14 z-50 flex w-64 flex-col gap-1 border border-[#D3E2ED] bg-white p-3 shadow-xl">
+          <div className="absolute right-0 top-14 z-50 flex w-64 flex-col gap-1 border border-[#E2BFB0] bg-[#FFFCF8] p-3 shadow-xl">
             <NavLinks />
-            <div className="mt-auto border-t border-[#E6EEFF] pt-3">
-              <p className="truncate px-3 text-xs text-[#5A4136]">{session?.user.name ?? "Admin"}</p>
-              <button type="button" onClick={handleLogout} className="mt-2 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#5A4136] hover:bg-[#F8F9FF]">
+            <div className="mt-auto border-t border-[#E2BFB0] pt-3">
+              <p className="truncate px-3 text-xs font-medium text-[#5A4136]">{session?.user.name ?? "Admin"}</p>
+              <button type="button" onClick={handleLogout} className="mt-2 flex min-h-11 w-full items-center gap-3 border border-[#8E7164] bg-[#FFF8F2] px-3 text-sm font-semibold text-[#121C2A] hover:bg-[#FFF0E5]">
                 <LogOutIcon className="h-[18px] w-[18px] shrink-0" /> Keluar
               </button>
             </div>
@@ -132,15 +133,18 @@ export function AdminSidebar() {
         </details>
       </header>
 
-      {/* Desktop: sidebar ikon tipis */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-[#E6EEFF] bg-white px-4 py-6 lg:flex">
-        <Link href="/admin" className="font-display mb-8 px-2 text-lg font-bold text-[#121C2A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A04100]">
-          <span className="text-[#FF6B00]">J</span>ogjaHub Admin
-        </Link>
+      {/* Desktop: sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-[#E2BFB0] bg-[#FFFCF8] px-4 py-6 lg:flex">
+        <div className="mb-8 px-2">
+          <Link href="/admin" className="font-display text-2xl font-extrabold tracking-[-0.07em] text-[#121C2A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A04100]">
+            <span className="text-[#7B3200]">Jogja</span>Hub
+          </Link>
+          <p className="mt-1 font-mono text-[11px] font-bold uppercase tracking-[0.105em] text-[#A04100]">Panel Admin</p>
+        </div>
         <NavLinks />
-        <div className="mt-auto border-t border-[#E6EEFF] pt-4">
-          <p className="truncate px-3 text-xs text-[#5A4136]">{session?.user.name ?? "Admin"}</p>
-          <button type="button" onClick={handleLogout} className="mt-2 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#5A4136] transition hover:bg-[#F8F9FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A04100]">
+        <div className="mt-auto border-t border-[#E2BFB0] pt-4">
+          <p className="truncate px-2 text-xs font-medium text-[#5A4136]">{session?.user.name ?? "Admin"}</p>
+          <button type="button" onClick={handleLogout} className="mt-3 flex min-h-11 w-full items-center gap-3 border border-[#8E7164] bg-[#FFF8F2] px-3 text-sm font-semibold text-[#121C2A] transition hover:bg-[#FFF0E5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A04100]">
             <LogOutIcon className="h-[18px] w-[18px] shrink-0" /> Keluar
           </button>
         </div>

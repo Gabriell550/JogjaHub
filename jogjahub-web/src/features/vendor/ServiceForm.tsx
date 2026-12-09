@@ -100,8 +100,8 @@ export function ServiceForm({ serviceId, onSaved, onCancel }: Props) {
                 <legend className="text-sm font-semibold">Foto tersimpan</legend>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {photos.map((photo, index) => (
-                    <label key={photo.url} className="min-w-0 rounded-lg border border-[#DFE6F3] p-2 text-sm">
-                      <Image src={photo.full_url} alt={`Foto layanan ${index + 1}`} width={180} height={120} unoptimized className="aspect-[3/2] w-full rounded-md object-cover" />
+                    <label key={photo.url} className="min-w-0 border border-[#E2BFB0] bg-[#FFF8F2] p-2 text-sm">
+                      <Image src={photo.full_url} alt={`Foto layanan ${index + 1}`} width={180} height={120} unoptimized className="aspect-[3/2] w-full object-cover" />
                       <span className="flex min-h-11 items-center gap-2"><input type="checkbox" name="remove_photos[]" value={photo.url} /> Hapus foto {index + 1}</span>
                     </label>
                   ))}

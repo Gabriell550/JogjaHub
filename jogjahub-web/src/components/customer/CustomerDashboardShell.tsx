@@ -69,7 +69,7 @@ export function CustomerDashboardShell({ children }: { children: ReactNode }) {
   }, [drawerOpen]);
 
   if (!isHydrated) {
-    return <main className="grid min-h-dvh place-items-center bg-[#F0F4FF] text-sm font-medium text-[#263449]" role="status">Memuat sesi...</main>;
+    return <main className="grid min-h-dvh place-items-center bg-[#FFF8F2] text-sm font-medium text-[#5A4136]" role="status">Memuat sesi...</main>;
   }
 
   if (!session || session.user.role !== "customer") {
@@ -93,7 +93,7 @@ export function CustomerDashboardShell({ children }: { children: ReactNode }) {
           onClick={closeDrawer}
           aria-label="JogjaHub - Dashboard customer"
           title={compact ? "JogjaHub" : undefined}
-          className={`font-display flex items-center gap-2 text-xl font-bold tracking-tight text-[var(--customer-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--customer-primary)] ${compact ? "hidden md:flex" : ""}`}
+          className={`font-display flex items-center text-2xl font-extrabold tracking-[-0.07em] text-[var(--customer-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--customer-primary)] ${compact ? "hidden md:flex" : ""}`}
         >
           <span className="text-[var(--customer-primary)]">{compact ? "J" : "Jogja"}</span>
           {!compact ? <span>Hub</span> : null}
@@ -103,7 +103,7 @@ export function CustomerDashboardShell({ children }: { children: ReactNode }) {
           aria-label={isCollapsed ? "Buka sidebar" : "Tutup sidebar"}
           aria-expanded={!isCollapsed}
           onClick={() => setIsCollapsed((collapsed) => !collapsed)}
-          className="hidden h-10 w-10 items-center justify-center rounded-lg text-[var(--customer-muted)] hover:bg-[#F4F6FA] hover:text-[var(--customer-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--customer-primary)] md:inline-flex"
+          className="hidden h-10 w-10 items-center justify-center border border-transparent text-[var(--customer-muted)] hover:border-[var(--customer-border)] hover:bg-[var(--customer-primary-soft)]/50 hover:text-[var(--customer-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--customer-primary)] md:inline-flex"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             {isCollapsed
@@ -115,7 +115,7 @@ export function CustomerDashboardShell({ children }: { children: ReactNode }) {
           type="button"
           aria-label="Tutup navigasi customer"
           onClick={() => { setDrawerOpen(false); menuButtonRef.current?.focus(); }}
-          className={`${drawerOpen ? "inline-flex" : "hidden"} h-11 w-11 items-center justify-center rounded-lg text-[var(--customer-text)] hover:bg-[#F4F6FA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--customer-primary)] md:hidden`}
+          className={`${drawerOpen ? "inline-flex" : "hidden"} h-11 w-11 items-center justify-center border border-[var(--customer-border)] text-[var(--customer-text)] hover:bg-[var(--customer-primary-soft)]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--customer-primary)] md:hidden`}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="m6 6 12 12M18 6 6 18" />
@@ -134,12 +134,12 @@ export function CustomerDashboardShell({ children }: { children: ReactNode }) {
               onClick={closeDrawer}
               aria-current={active ? "page" : undefined}
               title={item.label}
-              className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--customer-primary)] ${
+              className={`flex min-h-11 items-center gap-3 border px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--customer-primary)] ${
                 compact ? "justify-center px-0" : "justify-start"
               } ${
                 active
-                  ? "bg-[var(--customer-primary-soft)] text-[var(--customer-primary)]"
-                  : "text-[var(--customer-muted)] hover:bg-[#F4F6FA] hover:text-[var(--customer-text)]"
+                  ? "border-[var(--customer-primary)] bg-[var(--customer-primary-soft)] text-[var(--customer-primary)]"
+                  : "border-transparent text-[var(--customer-muted)] hover:bg-[var(--customer-primary-soft)]/45 hover:text-[var(--customer-text)]"
               }`}
             >
               <NavigationIcon icon={item.icon} />
@@ -155,7 +155,7 @@ export function CustomerDashboardShell({ children }: { children: ReactNode }) {
           onClick={handleLogout}
           aria-label={compact ? `Keluar dari akun ${session.user.name}` : "Keluar"}
           title={compact ? "Keluar" : undefined}
-          className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-[var(--customer-muted)] hover:bg-[#F4F6FA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--customer-primary)] ${
+          className={`flex min-h-11 w-full items-center gap-3 border border-transparent px-3 text-sm font-semibold text-[var(--customer-muted)] hover:border-[var(--customer-border)] hover:bg-[var(--customer-primary-soft)]/50 hover:text-[var(--customer-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--customer-primary)] ${
             compact ? "justify-center px-0" : "justify-start"
           }`}
         >
@@ -190,9 +190,10 @@ export function CustomerDashboardShell({ children }: { children: ReactNode }) {
             aria-controls="customer-mobile-navigation"
             aria-expanded={drawerOpen}
             onClick={() => setDrawerOpen(true)}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--customer-text)] hover:bg-[#F4F6FA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--customer-primary)]"
+            className="inline-flex h-11 items-center justify-center gap-2 border border-[var(--customer-border)] px-3 text-sm font-semibold text-[var(--customer-text)] hover:bg-[var(--customer-primary-soft)]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--customer-primary)]"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <span>Menu</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>

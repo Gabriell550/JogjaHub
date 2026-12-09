@@ -33,43 +33,46 @@ export default function AdminDashboardPage() {
 
   const cards = summary
     ? [
-        { label: "Total Customer", value: summary.customers_total, color: "bg-[#EFF4FF] text-[#1E3A8A]" },
-        { label: "Total Tenant", value: summary.tenants_total, color: "bg-[#F3E8FF] text-[#6B21A8]" },
-        { label: "Tenant Pending", value: summary.tenants_pending, color: "bg-[#FFF0E5] text-[#A04100]" },
-        { label: "Tenant Approved", value: summary.tenants_approved, color: "bg-[#E6F4EA] text-[#1E7B34]" },
-        { label: "Booking Pending", value: summary.bookings_pending, color: "bg-[#FFF8E1] text-[#8A6D00]" },
-        { label: "Booking Confirmed", value: summary.bookings_confirmed, color: "bg-[#EFF4FF] text-[#1E3A8A]" },
+        { label: "Total Customer", value: summary.customers_total, tone: "border-[#E2BFB0] bg-[#FFFCF8] text-[#121C2A]" },
+        { label: "Total Tenant", value: summary.tenants_total, tone: "border-[#E2BFB0] bg-[#FFFCF8] text-[#121C2A]" },
+        { label: "Tenant Pending", value: summary.tenants_pending, tone: "border-[#A04100] bg-[#FFF0E5] text-[#7B3200]" },
+        { label: "Tenant Approved", value: summary.tenants_approved, tone: "border-[#E2BFB0] bg-[#FFFCF8] text-[#121C2A]" },
+        { label: "Booking Pending", value: summary.bookings_pending, tone: "border-[#E2BFB0] bg-[#FFF0E5] text-[#7B3200]" },
+        { label: "Booking Confirmed", value: summary.bookings_confirmed, tone: "border-[#E2BFB0] bg-[#FFFCF8] text-[#121C2A]" },
       ]
     : [];
 
   return (
-    <div className="space-y-6">
-      <h1 className="font-display text-2xl font-bold text-[#121C2A]">Dashboard Admin</h1>
+    <div className="mx-auto max-w-6xl space-y-6">
+      <header className="border-b border-[#E2BFB0] pb-4">
+        <p className="font-mono text-xs font-bold uppercase tracking-[0.105em] text-[#A04100]">Ringkasan operasional</p>
+        <h1 className="font-display mt-2 text-3xl font-extrabold tracking-[-0.04em] text-[#121C2A] sm:text-4xl">Dashboard Admin</h1>
+      </header>
 
-      <div className="rounded-2xl border border-[#D3E2ED] bg-white p-6">
-        <p className="text-sm text-[#5A4136]">Booking hari ini</p>
-        <p className="font-display mt-1 text-4xl font-bold text-[#121C2A]">{summary?.bookings_today ?? "-"}</p>
+      <div className="border border-[#121C2A] bg-[#1E293B] p-6 text-[#FFF8F2]">
+        <p className="font-mono text-xs font-bold uppercase tracking-[0.105em] text-[#F2DCD0]">Booking hari ini</p>
+        <p className="font-display mt-2 text-4xl font-extrabold text-[#FFF8F2] sm:text-5xl">{summary?.bookings_today ?? "-"}</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map((card) => (
-          <div key={card.label} className={`rounded-2xl p-5 ${card.color}`}>
-            <p className="text-sm font-medium">{card.label}</p>
-            <p className="font-display mt-2 text-2xl font-bold">{card.value}</p>
+          <div key={card.label} className={`border p-5 ${card.tone}`}>
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.08em] text-[#5A4136]">{card.label}</p>
+            <p className="font-display mt-2 text-3xl font-extrabold">{card.value}</p>
           </div>
         ))}
       </div>
 
-      <div className="rounded-2xl border border-[#D3E2ED] bg-white p-6">
-        <h2 className="font-display text-lg font-semibold text-[#121C2A]">Transaksi Terbaru</h2>
-        <ul className="mt-4 divide-y divide-[#E6EEFF]">
+      <div className="border border-[#E2BFB0] bg-[#FFFCF8] p-6">
+        <h2 className="font-display text-xl font-bold text-[#121C2A]">Transaksi Terbaru</h2>
+        <ul className="mt-4 divide-y divide-[#E2BFB0]">
           {recentBookings.map((booking) => (
-            <li key={booking.id} className="flex items-center justify-between py-3 text-sm">
+            <li key={booking.id} className="flex flex-wrap items-center justify-between gap-2 py-3.5 text-sm">
               <div>
-                <p className="font-medium text-[#121C2A]">{booking.service?.name ?? "-"}</p>
+                <p className="font-semibold text-[#121C2A]">{booking.service?.name ?? "-"}</p>
                 <p className="text-[#5A4136]">{booking.customer?.name ?? "-"} · {booking.service?.tenant?.business_name ?? "-"}</p>
               </div>
-              <span className="rounded-full bg-[#F8F9FF] px-3 py-1 text-xs font-semibold text-[#121C2A]">{booking.status}</span>
+              <span className="border border-[#E2BFB0] bg-[#FFF0E5] px-3 py-1 font-mono text-xs font-bold text-[#7B3200]">{booking.status}</span>
             </li>
           ))}
           {recentBookings.length === 0 ? <p className="py-4 text-sm text-[#5A4136]">Belum ada transaksi.</p> : null}

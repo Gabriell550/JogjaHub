@@ -17,16 +17,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (!isHydrated || session?.user.role !== "admin") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8F9FF]">
+      <div className="flex min-h-screen items-center justify-center bg-[#FFF8F2]">
         <p role="status" className="text-sm text-[#5A4136]">Memuat...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FF]">
+    <div className="min-h-screen bg-[#FFF8F2] text-[#121C2A]">
       <AdminSidebar />
-      <main className="flex-1 overflow-y-auto p-6 lg:ml-56 lg:p-10">{children}</main>
+      <main className="flex-1 overflow-y-auto p-6 lg:ml-60 lg:p-10">{children}</main>
     </div>
   );
 }

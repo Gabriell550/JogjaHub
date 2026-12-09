@@ -6,25 +6,33 @@ export default function CustomerDashboardPage() {
   return (
     <>
       <section className="px-4 pt-5 sm:px-6 sm:pt-7 lg:px-8">
-        <div
-          className="grid overflow-hidden rounded-2xl text-white shadow-lg md:grid-cols-[1fr_0.8fr]"
-          style={{ backgroundImage: "linear-gradient(112deg, var(--customer-primary) 0%, var(--customer-text) 100%)" }}
-        >
-          <div className="flex flex-col items-start justify-center p-6 sm:p-8 lg:p-10">
-            <p className="rounded-full border border-white/40 bg-white/10 px-3 py-1 text-xs font-semibold">Tenant lokal Yogyakarta</p>
-            <h1 className="font-display mt-4 max-w-xl text-3xl font-bold leading-tight sm:text-4xl">Booking kebutuhan wisuda di Jogja lebih mudah.</h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-white/90 sm:text-base">Cari MUA, fotografer, penginapan, dan gifting dari layanan yang tersedia.</p>
-            <Link href="#layanan" className="mt-5 inline-flex min-h-11 items-center rounded-full bg-white px-5 text-sm font-bold text-[var(--customer-primary)] shadow-md transition hover:-translate-y-0.5 hover:bg-[#FFF8F2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transform-none">Jelajahi layanan</Link>
+        <div className="grid overflow-hidden border border-[var(--customer-border)] bg-[#1E293B] text-[#FFF8F2] md:grid-cols-[1.1fr_0.9fr]">
+          <div className="flex flex-col items-start justify-center p-6 sm:p-8 lg:p-12">
+            <h1 className="font-display max-w-xl text-3xl font-extrabold leading-[1.04] tracking-[-0.04em] sm:text-4xl lg:text-5xl">
+              Siapkan wisudamu{" "}
+              <em className="font-serif-italic text-[#FFAD6B]">di Jogja.</em>
+            </h1>
+            <p className="mt-4 max-w-lg text-sm leading-6 text-[#F2DCD0] sm:text-base">
+              Cari MUA, kebaya, penginapan, dan hadiah wisuda dari usaha lokal Yogyakarta lalu pesan langsung dari akunmu.
+            </p>
+            <Link
+              href="#layanan"
+              className="mt-6 inline-flex min-h-12 items-center gap-4 border border-[#FFF8F2] bg-[#FF6B00] px-5 text-sm font-bold text-[#121C2A] transition-colors hover:bg-[#E85F00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6B00]"
+            >
+              Cari layanan <span aria-hidden="true">↓</span>
+            </Link>
           </div>
-          <div className="relative min-h-44 overflow-hidden border-t border-white/20 md:min-h-0 md:border-l md:border-t-0">
-            <Image
-              src="/images/hero-wisuda.png"
-              alt="Banner JogjaHub tentang MUA, fotografer, kebaya, dan layanan wisuda"
-              fill
-              priority
-              sizes="(max-width: 768px) 100vw, 40vw"
-              className="object-cover object-center"
-            />
+          <div className="p-3 sm:p-4">
+            <div className="relative min-h-48 h-full w-full overflow-hidden border-4 border-[#FFF8F2] bg-[#FFF0E5] md:min-h-64">
+              <Image
+                src="/images/hero-wisuda.png"
+                alt="Ilustrasi persiapan MUA, fotografer, kebaya, dan layanan wisuda di Yogyakarta"
+                fill
+                priority
+                sizes="(max-width: 768px) 100vw, 42vw"
+                className="object-cover object-center"
+              />
+            </div>
           </div>
         </div>
       </section>

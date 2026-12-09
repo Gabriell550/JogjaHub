@@ -53,7 +53,7 @@ function Portal({ children, account }: { children: ReactNode; account: string })
               menu.current.open = false;
               summary.current?.focus();
             }
-          }} className={`flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold ${focusClass} ${active ? "bg-[#FFF0E5] text-[#A04100]" : "text-[#263449] hover:bg-[#F0F4FF]"}`}>
+          }} className={`flex min-h-11 items-center border px-3 text-sm font-semibold transition-colors ${focusClass} ${active ? "border-[#A04100] bg-[#FFF0E5] text-[#7B3200]" : "border-transparent text-[#121C2A] hover:bg-[#FFF0E5]/60"}`}>
             {label}
           </Link>
         );
@@ -62,28 +62,31 @@ function Portal({ children, account }: { children: ReactNode; account: string })
   );
 
   return (
-    <div className="min-h-dvh bg-[#F8F9FF] text-[#121C2A] lg:flex">
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-7 border-r border-[#DFE6F3] bg-white p-5 lg:flex">
-        <Link href={ROUTES.vendor} className={`font-display text-xl font-bold ${focusClass}`}><span className="text-[#A04100]">Jogja</span>Hub Tenant</Link>
+    <div className="min-h-dvh bg-[#FFF8F2] text-[#121C2A] lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-7 border-r border-[#E2BFB0] bg-[#FFFCF8] p-5 lg:flex">
+        <div>
+          <Link href={ROUTES.vendor} className={`font-display text-2xl font-extrabold tracking-[-0.07em] ${focusClass}`}><span className="text-[#7B3200]">Jogja</span>Hub</Link>
+          <p className="mt-1 font-mono text-[11px] font-bold uppercase tracking-[0.105em] text-[#A04100]">Portal Tenant</p>
+        </div>
         {navigation}
-        <div className="mt-auto space-y-3 border-t border-[#DFE6F3] pt-4">
-          <p className="truncate text-sm font-medium">{account}</p>
-          <ActionButton onClick={logout}>Keluar</ActionButton>
+        <div className="mt-auto space-y-3 border-t border-[#E2BFB0] pt-4">
+          <p className="truncate text-sm font-semibold text-[#121C2A]">{account}</p>
+          <ActionButton variant="ghost" className="w-full" onClick={logout}>Keluar</ActionButton>
         </div>
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-[#DFE6F3] bg-white px-4 py-2 lg:hidden">
-          <Link href={ROUTES.vendor} className={`font-display font-bold ${focusClass}`}><span className="text-[#A04100]">Jogja</span>Hub Tenant</Link>
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-[#E2BFB0] bg-[#FFFCF8] px-4 py-2.5 lg:hidden">
+          <Link href={ROUTES.vendor} className={`font-display text-xl font-extrabold tracking-[-0.06em] ${focusClass}`}><span className="text-[#7B3200]">Jogja</span>Hub <span className="font-mono text-xs font-bold uppercase tracking-[0.1em] text-[#A04100]">Tenant</span></Link>
           <details ref={menu} className="relative" onKeyDown={(event) => {
             if (event.key === "Escape" && menu.current?.open) {
               menu.current.open = false;
               summary.current?.focus();
             }
           }}>
-            <summary ref={summary} className={`flex min-h-11 cursor-pointer list-none items-center rounded-lg border border-[#DFE6F3] px-4 font-semibold ${focusClass}`}>Menu</summary>
-            <div className="absolute right-0 top-full mt-2 w-56 max-w-[calc(100vw-2rem)] space-y-3 rounded-xl border border-[#DFE6F3] bg-white p-3 shadow-lg">
+            <summary ref={summary} className={`flex min-h-11 cursor-pointer list-none items-center border border-[#8E7164] bg-[#FFF8F2] px-4 font-semibold hover:bg-[#FFF0E5] ${focusClass}`}>Menu</summary>
+            <div className="absolute right-0 top-full mt-2 w-60 max-w-[calc(100vw-2rem)] space-y-3 border border-[#E2BFB0] bg-[#FFFCF8] p-3 shadow-lg">
               {navigation}
-              <ActionButton className="w-full" onClick={logout}>Keluar</ActionButton>
+              <ActionButton variant="ghost" className="w-full" onClick={logout}>Keluar</ActionButton>
             </div>
           </details>
         </header>

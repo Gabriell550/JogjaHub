@@ -14,15 +14,15 @@ export function Button({
   ...props
 }: ButtonProps) {
   const variants: Record<ButtonVariant, string> = {
-    primary: "bg-emerald-600 text-white hover:bg-emerald-700",
-    secondary: "bg-slate-900 text-white hover:bg-slate-800",
-    ghost: "bg-transparent text-slate-700 hover:bg-slate-200",
+    primary: "border border-[#121C2A] bg-[#FF6B00] text-[#121C2A] font-bold hover:bg-[#E85F00]",
+    secondary: "border border-[#121C2A] bg-[#121C2A] text-[#FFF8F2] font-semibold hover:bg-[#1E293B]",
+    ghost: "border border-[#8E7164] bg-[#FFFCF8] text-[#121C2A] font-semibold hover:bg-[#FFF0E5]",
   };
 
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 ${variants[variant]} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center px-4 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A04100] disabled:cursor-not-allowed disabled:opacity-55 ${variants[variant]} ${className}`}
       {...props}
     >
       {children}

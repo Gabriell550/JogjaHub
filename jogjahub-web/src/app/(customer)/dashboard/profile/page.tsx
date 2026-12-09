@@ -234,23 +234,23 @@ export default function CustomerProfilePage() {
   return (
     <section className="space-y-7 px-4 py-8 sm:px-6 lg:px-8">
       <header className="max-w-3xl">
-        <p className="text-sm font-bold uppercase tracking-[0.16em] text-[var(--customer-primary)]">Akun customer</p>
-        <h1 className="font-display mt-2 text-3xl font-bold tracking-tight text-[var(--customer-text)] sm:text-4xl">Profil saya</h1>
+        <p className="font-mono text-xs font-bold uppercase tracking-[0.105em] text-[var(--customer-primary)]">Akun customer</p>
+        <h1 className="font-display mt-2 text-3xl font-extrabold tracking-[-0.04em] text-[var(--customer-text)] sm:text-4xl">Profil saya</h1>
         <p className="mt-2 text-sm leading-6 text-[var(--customer-muted)] sm:text-base">
           Kelola identitas dan tampilan akun JogjaHub sesuai preferensimu.
         </p>
       </header>
 
-      {notice ? <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">{notice}</p> : null}
-      {formError ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{formError}</p> : null}
+      {notice ? <p role="status" className="border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">{notice}</p> : null}
+      {formError ? <p role="alert" className="border border-[#BA1A1A]/40 bg-[#FFF0EE] px-4 py-3 text-sm font-medium text-[#8F1712]">{formError}</p> : null}
 
       {isProfileLoading ? (
-        <div role="status" className="max-w-4xl rounded-3xl border border-[var(--customer-border)] bg-[var(--customer-surface)] p-6 text-sm font-medium text-[var(--customer-muted)] shadow-sm">
+        <div role="status" className="max-w-4xl border border-[var(--customer-border)] bg-[var(--customer-surface)] p-6 text-sm font-medium text-[var(--customer-muted)]">
           Memuat profil...
         </div>
       ) : loadError ? (
-        <div role="alert" className="max-w-4xl rounded-3xl border border-red-200 bg-[var(--customer-surface)] p-6 shadow-sm">
-          <p className="font-semibold text-red-800">Profil belum dapat dimuat</p>
+        <div role="alert" className="max-w-4xl border border-[#BA1A1A]/40 bg-[var(--customer-surface)] p-6">
+          <p className="font-semibold text-[#8F1712]">Profil belum dapat dimuat</p>
           <p className="mt-1 text-sm text-[var(--customer-muted)]">{loadError}</p>
           <button
             type="button"
@@ -259,15 +259,15 @@ export default function CustomerProfilePage() {
               setLoadError(null);
               setReloadKey((key) => key + 1);
             }}
-            className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[var(--customer-primary)] px-4 text-sm font-bold text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--customer-primary)]"
+            className="mt-4 inline-flex min-h-11 items-center border border-[#121C2A] bg-[var(--customer-primary)] px-4 text-sm font-bold text-white transition hover:opacity-90"
           >
             Coba lagi
           </button>
         </div>
       ) : profile ? (
         <div className="grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(17rem,0.7fr)]">
-          <section aria-labelledby="profile-details-title" className="overflow-hidden rounded-3xl border border-[var(--customer-border)] bg-[var(--customer-surface)] shadow-sm">
-            <div className="flex flex-col gap-5 border-b border-[var(--customer-border)] bg-[var(--customer-primary-soft)]/60 p-5 sm:flex-row sm:items-center sm:p-7">
+          <section aria-labelledby="profile-details-title" className="overflow-hidden border border-[var(--customer-border)] bg-[var(--customer-surface)]">
+            <div className="flex flex-col gap-5 border-b border-[var(--customer-border)] bg-[var(--customer-primary-soft)] p-5 sm:flex-row sm:items-center sm:p-7">
               <div className="relative grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-[var(--customer-surface)] bg-[var(--customer-primary-soft)] text-2xl font-bold text-[var(--customer-primary)] shadow-sm">
                 {!showAvatarImage ? (
                   <span aria-label={`Avatar ${profile.name}`} role="img">{getInitials(profile.name)}</span>
@@ -299,7 +299,7 @@ export default function CustomerProfilePage() {
                 <button
                   type="button"
                   onClick={beginEditing}
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--customer-primary)] px-4 text-sm font-bold text-white shadow-sm transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--customer-primary)]"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 border border-[#121C2A] bg-[var(--customer-accent)] px-4 text-sm font-bold text-[#121C2A] transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--customer-primary)]"
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <path d="m14 5 5 5M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z" />
@@ -334,7 +334,7 @@ export default function CustomerProfilePage() {
                       onBlur={() => setErrors((current) => ({ ...current, name: validateName(name) }))}
                       aria-invalid={Boolean(errors.name)}
                       aria-describedby={errors.name ? "profile-name-error" : undefined}
-                      className="min-h-12 w-full rounded-xl border border-[var(--customer-border)] bg-[var(--customer-surface)] px-4 text-sm text-[var(--customer-text)] outline-none transition focus:border-[var(--customer-primary)] focus:ring-2 focus:ring-[var(--customer-primary)]/20"
+                      className="min-h-12 w-full border border-[#8E7164] bg-[var(--customer-background)] px-4 text-sm text-[var(--customer-text)] transition focus:border-[var(--customer-primary)] focus:bg-[var(--customer-surface)]"
                     />
                     {errors.name ? <p id="profile-name-error" className="mt-1.5 text-sm text-red-700">{errors.name}</p> : null}
                   </div>
@@ -346,7 +346,7 @@ export default function CustomerProfilePage() {
                       value={profile.email}
                       readOnly
                       aria-describedby="profile-email-help"
-                      className="min-h-12 w-full rounded-xl border border-[var(--customer-border)] bg-[#F4F6FA] px-4 text-sm text-[var(--customer-muted)]"
+                      className="min-h-12 w-full border border-[var(--customer-border)] bg-[var(--customer-background)] px-4 text-sm text-[var(--customer-muted)]"
                     />
                     <p id="profile-email-help" className="mt-1.5 text-xs text-[var(--customer-muted)]">Email tidak dapat diubah karena API profil saat ini tidak mendukung perubahan email.</p>
                   </div>
@@ -362,7 +362,7 @@ export default function CustomerProfilePage() {
                       onBlur={() => setErrors((current) => ({ ...current, phone: validatePhone(phone) }))}
                       aria-invalid={Boolean(errors.phone)}
                       aria-describedby={errors.phone ? "profile-phone-error" : "profile-phone-help"}
-                      className="min-h-12 w-full rounded-xl border border-[var(--customer-border)] bg-[var(--customer-surface)] px-4 text-sm text-[var(--customer-text)] outline-none transition focus:border-[var(--customer-primary)] focus:ring-2 focus:ring-[var(--customer-primary)]/20"
+                      className="min-h-12 w-full border border-[#8E7164] bg-[var(--customer-background)] px-4 text-sm text-[var(--customer-text)] transition focus:border-[var(--customer-primary)] focus:bg-[var(--customer-surface)]"
                     />
                     {errors.phone
                       ? <p id="profile-phone-error" className="mt-1.5 text-sm text-red-700">{errors.phone}</p>
@@ -386,7 +386,7 @@ export default function CustomerProfilePage() {
                     />
                     <label
                       htmlFor="profile-avatar"
-                      className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-[var(--customer-border)] px-4 text-sm font-bold text-[var(--customer-primary)] transition hover:bg-[var(--customer-primary-soft)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--customer-primary)]"
+                      className="inline-flex min-h-11 cursor-pointer items-center justify-center border border-[#8E7164] bg-[var(--customer-background)] px-4 text-sm font-bold text-[var(--customer-primary)] transition hover:bg-[var(--customer-primary-soft)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--customer-primary)]"
                     >
                       {selectedAvatar ? "Pilih foto lain" : profile.avatar_url ? "Ganti foto" : "Tambah foto"}
                     </label>
@@ -413,14 +413,14 @@ export default function CustomerProfilePage() {
                     type="button"
                     onClick={cancelEditing}
                     disabled={isSaving}
-                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--customer-border)] px-5 text-sm font-bold text-[var(--customer-text)] transition hover:bg-[#F4F6FA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--customer-primary)] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex min-h-11 items-center justify-center border border-[#8E7164] px-5 text-sm font-bold text-[var(--customer-text)] transition hover:bg-[var(--customer-primary-soft)]/50 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--customer-primary)] px-5 text-sm font-bold text-white shadow-sm transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--customer-primary)] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 border border-[#121C2A] bg-[var(--customer-accent)] px-5 text-sm font-bold text-[#121C2A] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isSaving ? (
                       <>
@@ -449,8 +449,8 @@ export default function CustomerProfilePage() {
             )}
           </section>
 
-          <section aria-labelledby="appearance-title" className="h-fit rounded-3xl border border-[var(--customer-border)] bg-[var(--customer-surface)] p-5 shadow-sm sm:p-6">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--customer-primary-soft)] text-[var(--customer-primary)]">
+          <section aria-labelledby="appearance-title" className="h-fit border border-[var(--customer-border)] bg-[var(--customer-surface)] p-5 sm:p-6">
+            <div className="flex h-10 w-10 items-center justify-center border border-[var(--customer-border)] bg-[var(--customer-primary-soft)] text-[var(--customer-primary)]">
               <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 3a9 9 0 1 0 0 18h1.3a2 2 0 0 0 1.5-3.3 1.7 1.7 0 0 1 1.3-2.8H18a3 3 0 0 0 3-3c0-5-4-8.9-9-8.9Z" />
                 <path d="M7.5 12h.01M10 7.5h.01M15 8.5h.01" />
@@ -467,8 +467,8 @@ export default function CustomerProfilePage() {
                 return (
                   <label
                     key={themeId}
-                    className={`block cursor-pointer rounded-2xl border p-3 transition focus-within:ring-2 focus-within:ring-[var(--customer-primary)] ${
-                      selected ? "border-[var(--customer-primary)] bg-[var(--customer-primary-soft)]/50" : "border-[var(--customer-border)] hover:bg-[#F8FAFC]"
+                    className={`block cursor-pointer border p-3 transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--customer-primary)] ${
+                      selected ? "border-[var(--customer-primary)] bg-[var(--customer-primary-soft)]" : "border-[var(--customer-border)] hover:bg-[var(--customer-background)]"
                     }`}
                   >
                     <input
@@ -510,7 +510,7 @@ export default function CustomerProfilePage() {
                   setDraftTheme(null);
                   setNotice(`Tema ${CUSTOMER_THEMES[selectedTheme].label} diterapkan.`);
                 }}
-                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--customer-primary)] px-4 text-sm font-bold text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--customer-primary)] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 items-center justify-center border border-[#121C2A] bg-[var(--customer-primary)] px-4 text-sm font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Terapkan tema
               </button>
@@ -518,7 +518,7 @@ export default function CustomerProfilePage() {
                 <button
                   type="button"
                   onClick={() => setDraftTheme(null)}
-                  className="inline-flex min-h-10 items-center justify-center rounded-xl px-4 text-sm font-semibold text-[var(--customer-muted)] hover:bg-[#F4F6FA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--customer-primary)]"
+                  className="inline-flex min-h-10 items-center justify-center border border-[var(--customer-border)] px-4 text-sm font-semibold text-[var(--customer-muted)] hover:bg-[var(--customer-primary-soft)]/50"
                 >
                   Batalkan pratinjau
                 </button>

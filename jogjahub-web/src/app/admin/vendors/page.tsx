@@ -97,9 +97,9 @@ function DocumentPreview({
   const isPdf = contentType.split(";")[0].trim() === "application/pdf";
 
   return (
-    <section className="rounded-xl border border-[#E3E8F0] bg-white p-4 sm:p-5">
-      <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[#1E293B]">
-        <span aria-hidden="true" className="grid h-7 w-7 place-items-center rounded-lg bg-[#FFF0E5] text-[#A04100]">
+    <section className="border border-[#E2BFB0] bg-[#FFFCF8] p-4 sm:p-5">
+      <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[#121C2A]">
+        <span aria-hidden="true" className="grid h-7 w-7 place-items-center border border-[#E2BFB0] bg-[#FFF0E5] text-[#A04100]">
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
             <path d="M14 2v6h6M8 13h8M8 17h8" />
@@ -108,9 +108,9 @@ function DocumentPreview({
         {title}
       </h3>
 
-      <div className="grid min-h-48 place-items-center overflow-hidden rounded-lg border border-[#E3E8F0] bg-[#F4F6FA] p-3 sm:min-h-64">
+      <div className="grid min-h-48 place-items-center overflow-hidden border border-[#E2BFB0] bg-[#FFF8F2] p-3 sm:min-h-64">
         {isLoading ? (
-          <p role="status" className="text-sm text-[#5A6472]">Memuat dokumen…</p>
+          <p role="status" className="text-sm text-[#5A4136]">Memuat dokumen...</p>
         ) : error ? (
           <div className="text-center text-sm">
             <p role="alert" className="max-w-sm text-[#BA1A1A]">{error}</p>
@@ -240,32 +240,32 @@ export default function AdminVendorsPage() {
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-6">
-      <header className="flex flex-col justify-between gap-4 border-b border-[#E3E8F0] pb-5 sm:flex-row sm:items-end">
+      <header className="flex flex-col justify-between gap-4 border-b border-[#E2BFB0] pb-5 sm:flex-row sm:items-end">
         <div>
-          <p className="mb-2 text-xs font-medium text-[#657184]">Admin <span aria-hidden="true">/</span> Verification</p>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-[#172033] sm:text-[28px]">
+          <p className="mb-2 font-mono text-xs font-bold uppercase tracking-[0.105em] text-[#A04100]">Admin / Verification</p>
+          <h1 className="font-display text-3xl font-extrabold tracking-[-0.04em] text-[#121C2A]">
             Verification Detail
           </h1>
-          <p className="mt-1 text-sm text-[#5A6472]">Review dokumen dan informasi pendaftaran tenant.</p>
+          <p className="mt-1 text-sm text-[#5A4136]">Review dokumen dan informasi pendaftaran tenant.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <label htmlFor="pending-tenant" className="text-sm font-medium text-[#384458]">Pengajuan</label>
+          <label htmlFor="pending-tenant" className="text-sm font-semibold text-[#121C2A]">Pengajuan</label>
           <select
             id="pending-tenant"
             value={selectedTenant?.uuid ?? ""}
             onChange={(event) => selectTenant(event.target.value)}
             disabled={isLoading || tenants.length === 0 || isSubmitting}
-            className="min-h-11 min-w-52 max-w-full rounded-lg border border-[#D8DFE9] bg-white px-3 text-sm text-[#172033] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A04100] disabled:cursor-not-allowed disabled:bg-[#F4F6FA]"
+            className="min-h-11 min-w-52 max-w-full border border-[#8E7164] bg-[#FFFCF8] px-3 text-sm text-[#121C2A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A04100] disabled:cursor-not-allowed disabled:bg-[#FFF0E5]"
           >
             {tenants.length === 0 ? <option value="">Tidak ada pengajuan</option> : null}
             {tenants.map((tenant) => (
               <option key={tenant.uuid} value={tenant.uuid}>
-                {tenant.business_name} — {tenant.user.name}
+                {tenant.business_name} - {tenant.user.name}
               </option>
             ))}
           </select>
-          <span className="rounded-full bg-[#FFF0E5] px-3 py-1.5 text-xs font-semibold text-[#A04100]">
-            {isLoading ? "Memuat…" : `${tenants.length} pending`}
+          <span className="border border-[#E2BFB0] bg-[#FFF0E5] px-3 py-1.5 font-mono text-xs font-bold text-[#7B3200]">
+            {isLoading ? "Memuat..." : `${tenants.length} pending`}
           </span>
         </div>
       </header>
@@ -287,27 +287,27 @@ export default function AdminVendorsPage() {
       ) : null}
 
       {isLoading ? (
-        <div role="status" className="grid min-h-72 place-items-center rounded-2xl border border-[#E3E8F0] bg-white text-sm text-[#5A6472]">
-          Memuat pengajuan dan dokumen verifikasi…
+        <div role="status" className="grid min-h-72 place-items-center border border-[#E2BFB0] bg-[#FFFCF8] text-sm text-[#5A4136]">
+          Memuat pengajuan dan dokumen verifikasi...
         </div>
       ) : !selectedTenant ? (
-        <section className="grid min-h-72 place-items-center rounded-2xl border border-dashed border-[#CBD4E1] bg-white px-6 text-center">
+        <section className="grid min-h-72 place-items-center border border-dashed border-[#8E7164] bg-[#FFFCF8] px-6 text-center">
           <div>
-            <div aria-hidden="true" className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#EFFAF2] text-[#176B34]">
+            <div aria-hidden="true" className="mx-auto grid h-12 w-12 place-items-center border border-[#E2BFB0] bg-[#FFF0E5] text-[#A04100]">
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="m5 12 4 4L19 6" />
               </svg>
             </div>
-            <h2 className="mt-4 font-display text-lg font-semibold text-[#172033]">Tidak ada pengajuan pending</h2>
-            <p className="mt-1 max-w-md text-sm text-[#5A6472]">Pengajuan baru akan tampil di sini setelah tenant mengirimkan pendaftarannya.</p>
+            <h2 className="mt-4 font-display text-lg font-bold text-[#121C2A]">Tidak ada pengajuan pending</h2>
+            <p className="mt-1 max-w-md text-sm text-[#5A4136]">Pengajuan baru akan tampil di sini setelah tenant mengirimkan pendaftarannya.</p>
           </div>
         </section>
       ) : (
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.85fr)]">
           <section aria-labelledby="document-review-title" className="space-y-4">
             <div>
-              <h2 id="document-review-title" className="font-display text-lg font-semibold text-[#172033]">Document Review</h2>
-              <p className="mt-1 text-sm text-[#5A6472]">Verifikasi keaslian dokumen legal dan portofolio yang dikirimkan.</p>
+              <h2 id="document-review-title" className="font-display text-lg font-bold text-[#121C2A]">Document Review</h2>
+              <p className="mt-1 text-sm text-[#5A4136]">Verifikasi keaslian dokumen legal dan portofolio yang dikirimkan.</p>
             </div>
             <DocumentPreview key={`${selectedTenant.uuid}-ktp`} tenantUuid={selectedTenant.uuid} type="ktp" title="Identity Card (KTP)" hasDocument={Boolean(selectedTenant.ktp_url)} />
             <DocumentPreview key={`${selectedTenant.uuid}-nib`} tenantUuid={selectedTenant.uuid} type="nib" title="Business License (NIB)" hasDocument={Boolean(selectedTenant.nib_url)} />
@@ -317,44 +317,44 @@ export default function AdminVendorsPage() {
           </section>
 
           <aside aria-labelledby="action-center-title" className="space-y-4 xl:sticky xl:top-6">
-            <h2 id="action-center-title" className="font-display text-lg font-semibold text-[#172033]">Action Center</h2>
+            <h2 id="action-center-title" className="font-display text-lg font-bold text-[#121C2A]">Action Center</h2>
 
-            <section className="rounded-xl border border-[#D8DFE9] bg-white p-4 sm:p-5">
+            <section className="border border-[#E2BFB0] bg-[#FFFCF8] p-4 sm:p-5">
               <div className="flex items-start gap-3">
-                <div aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#E4EEFF] text-sm font-semibold text-[#234D8F]">
+                <div aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center border border-[#E2BFB0] bg-[#FFF0E5] text-sm font-bold text-[#7B3200]">
                   {initials(selectedTenant.user.name)}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-[#172033]">{selectedTenant.user.name}</p>
-                  <p className="text-sm text-[#5A6472]">{selectedTenant.business_name}</p>
-                  <p className="mt-1 break-all text-xs text-[#657184]">{selectedTenant.user.email}</p>
+                  <p className="font-bold text-[#121C2A]">{selectedTenant.user.name}</p>
+                  <p className="text-sm text-[#5A4136]">{selectedTenant.business_name}</p>
+                  <p className="mt-1 break-all text-xs text-[#5A4136]">{selectedTenant.user.email}</p>
                 </div>
-                <span className="rounded-full bg-[#FFF3E6] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#9A4A00]">
+                <span className="border border-[#E2BFB0] bg-[#FFF0E5] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wide text-[#7B3200]">
                   Pending
                 </span>
               </div>
 
-              <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-[#E8ECF2] pt-4 text-xs">
+              <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-[#E2BFB0] pt-4 text-xs">
                 <div>
-                  <dt className="text-[#657184]">Kategori</dt>
-                  <dd className="mt-1 font-medium text-[#263248]">{selectedTenant.categories.map((category) => category.name).join(", ") || "-"}</dd>
+                  <dt className="text-[#5A4136]">Kategori</dt>
+                  <dd className="mt-1 font-semibold text-[#121C2A]">{selectedTenant.categories.map((category) => category.name).join(", ") || "-"}</dd>
                 </div>
                 <div>
-                  <dt className="text-[#657184]">Kontak</dt>
-                  <dd className="mt-1 font-medium text-[#263248]">{selectedTenant.user.phone || "-"}</dd>
+                  <dt className="text-[#5A4136]">Kontak</dt>
+                  <dd className="mt-1 font-semibold text-[#121C2A]">{selectedTenant.user.phone || "-"}</dd>
                 </div>
                 <div className="col-span-2">
-                  <dt className="text-[#657184]">Lokasi</dt>
-                  <dd className="mt-1 font-medium text-[#263248]">{selectedTenant.address?.street || "-"}</dd>
+                  <dt className="text-[#5A4136]">Lokasi</dt>
+                  <dd className="mt-1 font-semibold text-[#121C2A]">{selectedTenant.address?.street || "-"}</dd>
                 </div>
               </dl>
             </section>
 
-            <section className="rounded-xl border border-[#D8DFE9] bg-white p-4 sm:p-5">
-              <label htmlFor="rejection-reason" className="font-display text-sm font-semibold text-[#172033]">
+            <section className="border border-[#E2BFB0] bg-[#FFFCF8] p-4 sm:p-5">
+              <label htmlFor="rejection-reason" className="font-display text-sm font-bold text-[#121C2A]">
                 Review Notes &amp; Rejection Reason
               </label>
-              <p className="mt-1 text-xs leading-5 text-[#657184]">
+              <p className="mt-1 text-xs leading-5 text-[#5A4136]">
                 Isi catatan jika pengajuan ditolak. Alasan ini akan diteruskan kepada tenant.
               </p>
               <textarea
@@ -363,10 +363,10 @@ export default function AdminVendorsPage() {
                 onChange={(event) => setRejectionReason(event.target.value)}
                 maxLength={500}
                 disabled={isSubmitting}
-                placeholder="Jelaskan alasan penolakan atau berikan umpan balik untuk tenant…"
-                className="mt-3 min-h-36 w-full resize-y rounded-lg border border-[#D8DFE9] bg-white p-3 text-sm leading-5 text-[#172033] placeholder:text-[#8A94A4] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#A04100] disabled:bg-[#F4F6FA]"
+                placeholder="Jelaskan alasan penolakan atau berikan umpan balik untuk tenant..."
+                className="mt-3 min-h-36 w-full resize-y border border-[#8E7164] bg-[#FFF8F2] p-3 text-sm leading-5 text-[#121C2A] placeholder:text-[#5A4136] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#A04100] disabled:bg-[#FFF0E5]"
               />
-              <p className="mt-1 text-right text-xs text-[#657184]">{rejectionReason.length}/500</p>
+              <p className="mt-1 text-right text-xs text-[#5A4136]">{rejectionReason.length}/500</p>
             </section>
 
             <div className="grid grid-cols-2 gap-3">
@@ -374,20 +374,20 @@ export default function AdminVendorsPage() {
                 type="button"
                 onClick={handleReject}
                 disabled={isSubmitting || !rejectionReason.trim()}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#C62828] px-3 text-sm font-semibold text-white transition hover:bg-[#A91F1F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A04100] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-12 items-center justify-center gap-2 border border-[#8F1712] bg-[#BA1A1A] px-3 text-sm font-bold text-white transition hover:bg-[#991515] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A04100] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {isSubmitting ? "Memproses…" : "Reject Application"}
+                {isSubmitting ? "Memproses..." : "Reject Application"}
               </button>
               <button
                 type="button"
                 onClick={handleApprove}
                 disabled={isSubmitting}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#159447] px-3 text-sm font-semibold text-white transition hover:bg-[#117A3A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A04100] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-12 items-center justify-center gap-2 border border-[#121C2A] bg-[#15803D] px-3 text-sm font-bold text-white transition hover:bg-[#116731] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A04100] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {isSubmitting ? "Memproses…" : "Approve Vendor"}
+                {isSubmitting ? "Memproses..." : "Approve Vendor"}
               </button>
             </div>
-            <p className="text-center text-xs leading-5 text-[#657184]">
+            <p className="text-center text-xs leading-5 text-[#5A4136]">
               Persetujuan akan memindahkan tenant ke status approved. Penolakan memerlukan alasan.
             </p>
           </aside>

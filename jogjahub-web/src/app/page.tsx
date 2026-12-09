@@ -1,32 +1,56 @@
-﻿import Image from "next/image";
+import Image from "next/image";
 import Link from "next/link";
-import { Playfair_Display } from "next/font/google";
-import { ServiceDiscovery } from "@/src/components/landing/ServiceDiscovery";
 import { LandingHeader } from "@/src/components/landing/LandingHeader";
+import { LandingCatalogExperience } from "@/src/components/landing/LandingCatalogExperience";
+import { RevealOnScroll } from "@/src/components/shared/RevealOnScroll";
 import { ROUTES } from "@/src/constants/routes";
 import "./landing.css";
 
-const playfair = Playfair_Display({ subsets: ["latin"], style: "italic", weight: "400", variable: "--landing-serif" });
-export const metadata = { title: "JogjaHub | Layanan Wisuda di Yogyakarta" };
-const categories = ["Rias & busana", "Penginapan", "Hadiah wisuda"];
+export const metadata = {
+  title: "JogjaHub | Layanan Wisuda di Yogyakarta",
+  description: "Cari MUA, sewa kebaya, penginapan, dan hadiah wisuda dari usaha lokal Yogyakarta.",
+};
+
 const steps = [
-  ["Buka detail layanan.", "Cek harga, informasi usaha, dan keterangan layanan."],
-  ["Masuk dengan akun customer.", "Gunakan akunmu untuk membuka formulir pemesanan di detail layanan."],
-  ["Isi rincian pesanan.", "Pilih slot waktu untuk layanan terjadwal atau tanggal masuk dan keluar untuk penginapan. Cek kembali total saat checkout."],
-];
+  [
+    "Buka detail layanan.",
+    "Cek harga, informasi usaha, alamat, dan keterangan layanan sebelum memesan.",
+  ],
+  [
+    "Masuk dengan akun customer.",
+    "Gunakan akunmu untuk membuka formulir pemesanan dan memantau status pesanan di dashboard.",
+  ],
+  [
+    "Isi rincian pesanan.",
+    "Pilih slot waktu untuk layanan terjadwal atau tanggal masuk dan keluar untuk penginapan, lalu periksa total saat checkout.",
+  ],
+] as const;
 
 export default function Home() {
   return (
-    <div className={`landing ${playfair.variable}`}>
+    <div className="landing">
       <a className="skip" href="#konten">Lewati ke konten</a>
       <LandingHeader />
       <main id="konten" tabIndex={-1}>
         <section id="beranda" className="hero">
           <div className="frame hero-layout">
             <div className="intro">
-              <h1>Persiapan <span>wisuda</span> <em>di Jogja.</em></h1>
-              <p>Cari MUA, sewa kebaya, penginapan, dan hadiah wisuda dari usaha lokal Yogyakarta.</p>
-              <a className="cta" href="#layanan">Cari layanan <span aria-hidden="true">↓</span></a>
+              <h1 className="hero-title">
+                <span className="hero-line-1">Persiapan</span>
+                <span className="hero-line-2">wisuda</span>
+                <em className="hero-line-3">di Jogja.</em>
+              </h1>
+              <p className="hero-copy">
+                Cari MUA, sewa kebaya, penginapan, dan hadiah wisuda dari usaha lokal Yogyakarta.
+              </p>
+              <div className="hero-actions">
+                <a className="cta" href="#layanan">
+                  Cari layanan <span aria-hidden="true">↓</span>
+                </a>
+                <a className="under" href="#cara-kerja">
+                  Lihat cara pesan
+                </a>
+              </div>
             </div>
             <figure className="hero-photo">
               <div className="hero-image">
@@ -43,38 +67,49 @@ export default function Home() {
             </figure>
           </div>
         </section>
-        <div className="category-band">
-          <ul className="frame" role="list">
-            {categories.map((category) => <li key={category}>{category}</li>)}
-          </ul>
-        </div>
-        <ServiceDiscovery landing />
-        <section id="untuk-tenant" className="frame editorial">
-          <div className="editorial-copy">
-            <h2 tabIndex={-1}>Tampilkan usahamu di JogjaHub</h2>
-            <p>Punya usaha rias, penginapan, atau hadiah wisuda? Tampilkan layananmu dan kelola pesanan dari akun tenant.</p>
-            <Link className="cta" href={ROUTES.registerTenant}>Daftar sebagai tenant</Link>
-          </div>
-          <div className="editorial-photo">
-            <Image
-              src="/images/fallback-gifting.jpg"
-              alt="Buket bunga dan kotak hadiah wisuda"
-              fill
-              sizes="(max-width: 767px) calc(100vw - 32px), 50vw"
-            />
-          </div>
-        </section>
+
+        <LandingCatalogExperience />
+
+        <RevealOnScroll>
+          <section id="untuk-tenant" className="frame editorial">
+            <div className="editorial-copy">
+              <h2 tabIndex={-1}>Tampilkan usahamu di JogjaHub</h2>
+              <p>
+                Punya usaha rias, penginapan, atau hadiah wisuda? Tampilkan layananmu dan kelola pesanan dari akun tenant.
+              </p>
+              <Link className="cta" href={ROUTES.registerTenant}>
+                Daftar sebagai tenant
+              </Link>
+            </div>
+            <div className="editorial-photo">
+              <Image
+                src="/images/fallback-gifting.jpg"
+                alt="Buket bunga dan kotak hadiah wisuda"
+                fill
+                sizes="(max-width: 767px) calc(100vw - 32px), 50vw"
+              />
+            </div>
+          </section>
+        </RevealOnScroll>
+
         <section id="cara-kerja" className="frame guide">
-          <div>
-            <h2 tabIndex={-1}>Cara pesan layanan</h2>
-            <a className="under" href="#layanan">Kembali ke katalog</a>
-          </div>
+          <RevealOnScroll>
+            <div>
+              <h2 tabIndex={-1}>Cara pesan layanan</h2>
+              <a className="under" href="#layanan">Kembali ke katalog</a>
+            </div>
+          </RevealOnScroll>
           <div>
             <ol role="list">
               {steps.map(([title, description], index) => (
                 <li key={title}>
-                  <span className="micro" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                  <div><h3>{title}</h3><p>{description}</p></div>
+                  <RevealOnScroll delayMs={index * 80} className="guide-step">
+                    <span className="micro" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                    <div>
+                      <h3>{title}</h3>
+                      <p>{description}</p>
+                    </div>
+                  </RevealOnScroll>
                 </li>
               ))}
             </ol>
@@ -90,13 +125,13 @@ export default function Home() {
               <a href="#layanan">Cari layanan</a>
               <a href="#cara-kerja">Cara pesan</a>
               <Link href={ROUTES.registerCustomer}>Buat akun customer</Link>
+              <Link href={ROUTES.login}>Masuk</Link>
             </nav>
           </div>
           <div className="giant" aria-hidden="true">JOGJAHUB</div>
-          <small className="micro">© {new Date().getFullYear()} JogjaHub</small>
+          <small className="micro">© {new Date().getFullYear()} JogjaHub · Yogyakarta</small>
         </div>
       </footer>
     </div>
   );
 }
-

@@ -20,16 +20,16 @@ export const CUSTOMER_THEMES: Record<CustomerTheme, {
 }> = {
   jogjahub: {
     label: "JogjaHub",
-    description: "Oranye hangat dan navy",
+    description: "Krem editorial, terakota, dan navy",
     colors: {
       primary: "#A04100",
       accent: "#FF6B00",
       soft: "#FFF0E5",
-      background: "#F0F4FF",
-      surface: "#FFFFFF",
-      border: "#DFE6F3",
+      background: "#FFF8F2",
+      surface: "#FFFCF8",
+      border: "#E2BFB0",
       text: "#121C2A",
-      muted: "#4B596B",
+      muted: "#5A4136",
     },
   },
   ocean: {
