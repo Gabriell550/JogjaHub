@@ -21,7 +21,8 @@ export type DemoDestination = {
 export type EscrowPage = { data: BookingRecord[]; meta: { current_page: number; last_page: number } };
 
 export const demoEscrowApi = {
-  earnings: (page: number) => apiClient.get<EscrowPage>('/tenant/demo-earnings', { params: { page } }),
+  earnings: (page: number, perPage = 15) =>
+    apiClient.get<EscrowPage>('/tenant/demo-earnings', { params: { page, per_page: perPage } }),
   destination: () => apiClient.get<{ data: DemoDestination | null }>('/tenant/demo-payout-destination'),
   saveDestination: (destination: DemoDestination) => apiClient.put<{ data: DemoDestination }>('/tenant/demo-payout-destination', destination),
   cases: (page: number) => apiClient.get<EscrowPage>('/admin/demo-escrow-cases', { params: { page } }),

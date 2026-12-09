@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ROUTES } from "@/src/constants/routes";
 import { usePortalProfile } from "@/src/features/vendor/portalProfile";
-import { useUnreadChatCount } from "@/src/hooks/useUnreadChatCount";
 import { requestMessage } from "@/src/hooks/useApiRequest";
 import { CapybaraLoader } from "@/src/components/shared/CapybaraLoader";
 import {
@@ -48,8 +47,7 @@ const STATUS_STYLE: Record<BookingStatus, string> = {
 };
 
 export default function VendorDashboard() {
-  const { profile, hideBalance } = usePortalProfile();
-  const unreadChat = useUnreadChatCount("tenant", true);
+  const { profile, hideBalance, unreadChat } = usePortalProfile();
 
   const [bookings, setBookings] = useState<BookingResource[]>([]);
   const [services, setServices] = useState<Service[]>([]);
@@ -67,10 +65,11 @@ export default function VendorDashboard() {
   useEffect(() => {
     const controller = new AbortController();
 
+    const bypassCache = reloadTick > 0;
     Promise.allSettled([
-      loadAllTenantBookings(controller.signal),
-      loadAllTenantServices(controller.signal),
-      loadTenantEarningsSummary(controller.signal),
+      loadAllTenantBookings(controller.signal, bypassCache),
+      loadAllTenantServices(controller.signal, bypassCache),
+      loadTenantEarningsSummary(controller.signal, bypassCache),
     ]).then(([bookRes, svcRes, earnRes]) => {
       if (controller.signal.aborted) return;
 

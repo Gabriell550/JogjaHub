@@ -95,7 +95,9 @@ class BookingResource extends JsonResource
     {
         $number = $this->details['whatsapp_number'] ?? null;
         if (!is_string($number) || !preg_match('/^[1-9][0-9]{7,14}$/D', $number)
-            || $this->status === 'cancelled' || $this->payment?->payment_method !== 'WHATSAPP') {
+            || $this->status === 'cancelled'
+            || !$this->relationLoaded('payment')
+            || $this->payment?->payment_method !== 'WHATSAPP') {
             return null;
         }
 

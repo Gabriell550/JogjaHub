@@ -192,7 +192,7 @@ function Portal({
   const router = useRouter();
 
   const query = useApiQuery<Resource<PortalProfile>>("/tenant/profile");
-  const ordersPeek = useApiQuery<Page<BookingResource>>("/tenant/bookings?page=1");
+  const ordersPeek = useApiQuery<Page<BookingResource>>("/tenant/bookings?page=1&per_page=100");
   const unreadChat = useUnreadChatCount("tenant", true);
 
   const [saved, setSaved] = useState<PortalProfile>();
@@ -672,6 +672,7 @@ function Portal({
                   updateProfile: setSaved,
                   hideBalance,
                   toggleHideBalance: () => setHideBalance((prev) => !prev),
+                  unreadChat,
                 }}
               >
                 {children}

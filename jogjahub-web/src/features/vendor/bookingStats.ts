@@ -179,20 +179,36 @@ export function formatRupiahId(value: number): string {
   return `Rp${Math.round(value).toLocaleString("id-ID")}`;
 }
 
-export async function loadAllTenantBookings(signal?: AbortSignal): Promise<BookingResource[]> {
+export async function loadAllTenantBookings(
+  signal?: AbortSignal,
+  bypassCache = false,
+): Promise<BookingResource[]> {
   const map = new Map<string, BookingResource>();
-  let page = 1;
-  let lastPage = 1;
-  const maxPages = 20;
+  const first = await apiGet<Page<BookingResource>>(
+    "/tenant/bookings?page=1&per_page=100",
+    signal,
+    { bypassCache },
+  );
+  for (const item of first.data ?? []) {
+    map.set(item.uuid || String(item.id), item);
+  }
 
-  do {
-    const response = await apiGet<Page<BookingResource>>(`/tenant/bookings?page=${page}`, signal);
-    for (const item of response.data ?? []) {
-      map.set(item.uuid || String(item.id), item);
+  const lastPage = Math.min(first.meta?.last_page ?? 1, 10);
+  if (lastPage > 1) {
+    const remainingPages = Array.from({ length: lastPage - 1 }, (_, idx) => idx + 2);
+    const pages = await Promise.all(
+      remainingPages.map((p) =>
+        apiGet<Page<BookingResource>>(`/tenant/bookings?page=${p}&per_page=100`, signal, {
+          bypassCache,
+        }),
+      ),
+    );
+    for (const response of pages) {
+      for (const item of response.data ?? []) {
+        map.set(item.uuid || String(item.id), item);
+      }
     }
-    lastPage = response.meta?.last_page ?? 1;
-    page += 1;
-  } while (page <= lastPage && page <= maxPages);
+  }
 
   return [...map.values()].sort(
     (a, b) => Date.parse(b.created_at ?? "") - Date.parse(a.created_at ?? "") || b.id - a.id,
@@ -206,23 +222,36 @@ export interface EarningsSummary {
   entries: BookingResource[];
 }
 
-export async function loadTenantEarningsSummary(signal?: AbortSignal): Promise<EarningsSummary> {
+export async function loadTenantEarningsSummary(
+  signal?: AbortSignal,
+  bypassCache = false,
+): Promise<EarningsSummary> {
   const map = new Map<string, BookingResource>();
-  let page = 1;
-  let lastPage = 1;
-  const maxPages = 20;
+  const first = await apiGet<Page<BookingResource>>(
+    "/tenant/demo-earnings?page=1&per_page=100",
+    signal,
+    { bypassCache },
+  );
+  for (const item of first.data ?? []) {
+    map.set(item.uuid || String(item.id), item);
+  }
 
-  do {
-    const response = await apiGet<Page<BookingResource>>(
-      `/tenant/demo-earnings?page=${page}`,
-      signal,
+  const lastPage = Math.min(first.meta?.last_page ?? 1, 10);
+  if (lastPage > 1) {
+    const remainingPages = Array.from({ length: lastPage - 1 }, (_, idx) => idx + 2);
+    const pages = await Promise.all(
+      remainingPages.map((p) =>
+        apiGet<Page<BookingResource>>(`/tenant/demo-earnings?page=${p}&per_page=100`, signal, {
+          bypassCache,
+        }),
+      ),
     );
-    for (const item of response.data ?? []) {
-      map.set(item.uuid || String(item.id), item);
+    for (const response of pages) {
+      for (const item of response.data ?? []) {
+        map.set(item.uuid || String(item.id), item);
+      }
     }
-    lastPage = response.meta?.last_page ?? 1;
-    page += 1;
-  } while (page <= lastPage && page <= maxPages);
+  }
 
   let disbursedTotal = 0;
   let heldTotal = 0;
@@ -245,20 +274,30 @@ export async function loadTenantEarningsSummary(signal?: AbortSignal): Promise<E
   return { disbursedTotal, heldTotal, waitingDestinationCount, entries };
 }
 
-export async function loadAllTenantServices(signal?: AbortSignal): Promise<Service[]> {
+export async function loadAllTenantServices(
+  signal?: AbortSignal,
+  bypassCache = false,
+): Promise<Service[]> {
   const map = new Map<number, Service>();
-  let page = 1;
-  let lastPage = 1;
-  const maxPages = 10;
+  const first = await apiGet<Page<Service>>("/tenant/services?page=1", signal, { bypassCache });
+  for (const item of first.data ?? []) {
+    map.set(item.id, item);
+  }
 
-  do {
-    const response = await apiGet<Page<Service>>(`/tenant/services?page=${page}`, signal);
-    for (const item of response.data ?? []) {
-      map.set(item.id, item);
+  const lastPage = Math.min(first.meta?.last_page ?? 1, 5);
+  if (lastPage > 1) {
+    const remainingPages = Array.from({ length: lastPage - 1 }, (_, idx) => idx + 2);
+    const pages = await Promise.all(
+      remainingPages.map((p) =>
+        apiGet<Page<Service>>(`/tenant/services?page=${p}`, signal, { bypassCache }),
+      ),
+    );
+    for (const response of pages) {
+      for (const item of response.data ?? []) {
+        map.set(item.id, item);
+      }
     }
-    lastPage = response.meta?.last_page ?? 1;
-    page += 1;
-  } while (page <= lastPage && page <= maxPages);
+  }
 
   return [...map.values()];
 }

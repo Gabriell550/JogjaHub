@@ -65,9 +65,13 @@ class DemoEscrowService
                     ->orWhere(fn (Builder $processing) => $processing
                         ->where('fund_status', DemoFundStatus::PROCESSING->value)
                         ->where('payout_due_at', '<=', now()))))
+            ->select('bookings.id')
             ->eachById(function (Booking $booking) {
                 DB::transaction(function () use ($booking) {
-                    $locked = Booking::query()->lockForUpdate()->find($booking->id);
+                    $locked = Booking::query()
+                        ->with(['payment', 'service:id,tenant_id'])
+                        ->lockForUpdate()
+                        ->find($booking->id);
                     if ($locked) {
                         $this->advance($locked);
                     }

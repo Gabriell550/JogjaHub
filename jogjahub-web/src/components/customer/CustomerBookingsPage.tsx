@@ -34,13 +34,26 @@ export function CustomerBookingsPage({ view }: { view: BookingsView }) {
         setError("");
 
         try {
-          const firstPage = await apiGet<Page<BookingResource>>("/customer/bookings?page=1", controller.signal);
+          const bypassCache = requestNumber > 0;
+          const firstPage = await apiGet<Page<BookingResource>>(
+            "/customer/bookings?page=1&per_page=100",
+            controller.signal,
+            { bypassCache },
+          );
           const allBookings = [...firstPage.data];
 
-          for (let currentPage = 2; currentPage <= firstPage.meta.last_page; currentPage += 1) {
-            if (controller.signal.aborted) return;
-            const response = await apiGet<Page<BookingResource>>(`/customer/bookings?page=${currentPage}`, controller.signal);
-            allBookings.push(...response.data);
+          const lastPage = Math.min(firstPage.meta.last_page, 10);
+          if (lastPage > 1) {
+            const extraPages = await Promise.all(
+              Array.from({ length: lastPage - 1 }, (_, idx) =>
+                apiGet<Page<BookingResource>>(
+                  `/customer/bookings?page=${idx + 2}&per_page=100`,
+                  controller.signal,
+                  { bypassCache },
+                ),
+              ),
+            );
+            extraPages.forEach((response) => allBookings.push(...response.data));
           }
 
           if (!controller.signal.aborted) setBookings(allBookings);

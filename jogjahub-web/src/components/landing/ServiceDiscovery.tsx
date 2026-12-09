@@ -197,7 +197,7 @@ export function ServiceDiscovery({
   useEffect(() => {
     const controller = new AbortController();
     apiGet<CategoriesResponse>("/categories", controller.signal)
-      .then((response) => setCategories(response.data))
+      .then((response) => setCategories(Array.isArray(response.data) ? response.data : []))
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
           setCategoryError(error instanceof Error ? error.message : "Kategori layanan gagal dimuat.");
@@ -222,7 +222,7 @@ export function ServiceDiscovery({
       setServicesError("");
       apiGet<ServicesResponse>(`/services?${query.toString()}`, controller.signal)
         .then((response) => {
-          setServices(response.data);
+          setServices(Array.isArray(response.data) ? response.data : []);
           setPagination(response.meta);
         })
         .catch((error: unknown) => {

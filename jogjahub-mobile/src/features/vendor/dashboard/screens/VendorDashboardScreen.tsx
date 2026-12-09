@@ -110,13 +110,17 @@ const orderDate = new Intl.DateTimeFormat('id-ID', {
 
 async function loadDisbursedTotal() {
   const ledger = new Map<string, BookingRecord>();
-  let page = 1;
-  let lastPage: number;
-  do {
-    const { data } = await demoEscrowApi.earnings(page++);
-    for (const order of data.data) ledger.set(order.uuid, order);
-    lastPage = data.meta.last_page;
-  } while (page <= lastPage);
+  const first = await demoEscrowApi.earnings(1, 100);
+  for (const order of first.data.data) ledger.set(order.uuid, order);
+  const lastPage = Math.min(first.data.meta.last_page, 10);
+  if (lastPage > 1) {
+    const rest = await Promise.all(
+      Array.from({ length: lastPage - 1 }, (_, index) => demoEscrowApi.earnings(index + 2, 100)),
+    );
+    for (const res of rest) {
+      for (const order of res.data.data) ledger.set(order.uuid, order);
+    }
+  }
   let total = 0;
   for (const order of ledger.values()) {
     const payment = order.payment;

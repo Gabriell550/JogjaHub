@@ -32,6 +32,11 @@ class ConversationController extends Controller
         $conversations = $request->user()
             ->conversationsAsCustomer()
             ->with(['customer', 'tenant.tenantProfile.categories', 'latestMessage'])
+            ->withCount([
+                'messages as unread_count' => fn ($query) => $query
+                    ->where('sender_id', '!=', $request->user()->id)
+                    ->whereNull('read_at'),
+            ])
             ->latest('updated_at')
             ->get();
 

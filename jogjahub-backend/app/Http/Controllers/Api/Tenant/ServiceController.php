@@ -8,6 +8,7 @@ use App\Http\Requests\Tenant\UpdateServiceRequest;
 use App\Models\Service;
 use App\Http\Resources\ServiceResource;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -141,11 +142,17 @@ class ServiceController extends Controller
 
         $service->load(['subcategory', 'tenant']);
         $service->loadCount(['bookings as bookings_count' => fn($q) => $q->whereIn('status', \App\Enums\BookingStatus::accepted())]);
-        $service->reviews_avg_rating = round(
-            $service->bookings()->whereHas('review')->with('review')->get()->avg(fn($b) => $b->review->rating) ?? 0,
-            1
-        );
-        $service->reviews_count = $service->bookings()->whereHas('review')->count();
+        $reviewStats = DB::table('reviews')
+            ->join('bookings', 'bookings.id', '=', 'reviews.booking_id')
+            ->where('bookings.service_id', $service->id)
+            ->whereNull('bookings.deleted_at')
+            ->selectRaw('COUNT(*) as reviews_count, AVG(reviews.rating) as reviews_avg')
+            ->first();
+
+        $service->reviews_count = (int) ($reviewStats->reviews_count ?? 0);
+        $service->reviews_avg_rating = $service->reviews_count > 0
+            ? round((float) $reviewStats->reviews_avg, 1)
+            : 0;
 
         return response()->json([
             'success' => true,

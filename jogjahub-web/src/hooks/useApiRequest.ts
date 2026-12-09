@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ApiError, apiGet } from "@/src/lib/api";
+import { ApiError, apiGet, apiGetFresh, peekApiCache } from "@/src/lib/api";
 import { useAuth } from "@/src/hooks/useAuth";
 
 export function requestMessage(error: unknown) {
@@ -11,27 +11,44 @@ export function requestMessage(error: unknown) {
 export function useApiQuery<T>(endpoint: string | null) {
   const { logout, session } = useAuth();
   const [revision, setRevision] = useState(0);
-  const [result, setResult] = useState<{ endpoint: string; revision: number; token?: string | null; data?: T; error?: string }>();
+  const [result, setResult] = useState<{
+    endpoint: string;
+    revision: number;
+    token?: string | null;
+    data?: T;
+    error?: string;
+  }>();
   const token = session?.token;
 
   useEffect(() => {
     if (!endpoint) return;
     const controller = new AbortController();
-    apiGet<T>(endpoint, controller.signal).then((data) => {
-      if (!controller.signal.aborted) setResult({ endpoint, revision, token, data });
-    }).catch((error: unknown) => {
-      if (controller.signal.aborted) return;
-      if (error instanceof ApiError && error.status === 401) logout();
-      setResult({ endpoint, revision, token, error: requestMessage(error) });
-    });
+    const fetcher = revision > 0 ? apiGetFresh<T> : apiGet<T>;
+
+    fetcher(endpoint, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setResult({ endpoint, revision, token, data });
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        if (error instanceof ApiError && error.status === 401) logout();
+        setResult({ endpoint, revision, token, error: requestMessage(error) });
+      });
+
     return () => controller.abort();
   }, [endpoint, revision, token, logout]);
 
-  const current = result?.endpoint === endpoint && result.revision === revision && result.token === token ? result : undefined;
+  const current =
+    result?.endpoint === endpoint && result.revision === revision && result.token === token
+      ? result
+      : undefined;
+  const cachedData = endpoint && revision === 0 && !current ? peekApiCache<T>(endpoint) : undefined;
+  const data = current?.data ?? cachedData;
+
   return {
-    data: current?.data,
+    data,
     error: current?.error,
-    loading: Boolean(endpoint && !current),
+    loading: Boolean(endpoint && !current && cachedData === undefined),
     reload: () => setRevision((value) => value + 1),
   };
 }

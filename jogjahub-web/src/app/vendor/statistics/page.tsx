@@ -22,7 +22,7 @@ export default function VendorStatisticsPage() {
   useEffect(() => {
     const controller = new AbortController();
 
-    loadAllTenantBookings(controller.signal)
+    loadAllTenantBookings(controller.signal, reloadTick > 0)
       .then((list) => {
         if (controller.signal.aborted) return;
         setRecords(list);

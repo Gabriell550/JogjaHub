@@ -56,10 +56,11 @@ class ConversationResource extends JsonResource
                 ] : null;
             }),
 
-            // Jumlah pesan yang belum dibaca oleh user yang sedang login
-            'unread_count' => $authUserId
-                ? $this->unreadCountFor($authUserId)
-                : 0,
+            // Jumlah pesan yang belum dibaca oleh user yang sedang login.
+            // Pakai atribut hasil withCount('messages as unread_count') bila tersedia agar bebas N+1.
+            'unread_count' => $this->getAttribute('unread_count') !== null
+                ? (int) $this->getAttribute('unread_count')
+                : ($authUserId ? $this->unreadCountFor($authUserId) : 0),
 
             'updated_at' => $this->updated_at,
         ];

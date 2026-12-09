@@ -24,6 +24,7 @@ export interface PortalProfileContextValue {
   updateProfile: (profile: PortalProfile) => void;
   hideBalance: boolean;
   toggleHideBalance: () => void;
+  unreadChat: number;
 }
 
 export const PortalProfileContext = createContext<PortalProfileContextValue | null>(null);

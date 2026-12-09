@@ -388,8 +388,8 @@ export function CustomerShopHome() {
     ])
       .then(([catRes, svcRes]) => {
         if (controller.signal.aborted) return;
-        setCategories(catRes.data ?? []);
-        setBrowseServices(svcRes.data ?? []);
+        setCategories(Array.isArray(catRes.data) ? catRes.data : []);
+        setBrowseServices(Array.isArray(svcRes.data) ? svcRes.data : []);
         setBrowseError("");
         setBrowseLoaded(true);
       })

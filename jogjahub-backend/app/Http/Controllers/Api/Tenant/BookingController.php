@@ -8,6 +8,7 @@ use App\Services\DemoEscrowService;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Conversation;
+use App\Models\Service;
 use App\Http\Resources\BookingResource;
 use App\Http\Requests\Tenant\UpdateBookingStatusRequest;
 use Illuminate\Http\Request;
@@ -21,13 +22,14 @@ class BookingController extends Controller
     public function index(Request $request)
     {
         $tenantId = $request->user()->tenantProfile->id;
+        $perPage = max(1, min(100, (int) $request->integer('per_page', 15)));
 
-        $bookings = Booking::whereHas('service', fn($q) => $q->where('tenant_id', $tenantId))
+        $bookings = Booking::whereIn('service_id', Service::where('tenant_id', $tenantId)->select('id'))
             // Load slot (single-slot) DAN slots (multi-slot hotel) + payment untuk total_amount
             ->with(['customer:id,name,email', 'service:id,name,photos', 'slot', 'slots', 'review', 'payment'])
             ->latest()
             ->orderByDesc('id')
-            ->paginate(15);
+            ->paginate($perPage);
 
         return BookingResource::collection($bookings)->additional(['success' => true]);
     }
