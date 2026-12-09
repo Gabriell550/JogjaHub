@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { CapybaraLoader } from "@/src/components/shared/CapybaraLoader";
 import { Button, type ButtonVariant } from "@/src/components/ui/Button";
 
 export const panelClass = "min-w-0 border border-[#E2BFB0] bg-[#FFFCF8] p-4 sm:p-6";
@@ -48,8 +49,12 @@ export function RequestError({ message, retry }: { message?: string; retry?: () 
   );
 }
 
-export function LoadingData() {
-  return <p role="status" className={`${panelClass} text-sm text-[#5A4136]`}>Memuat data...</p>;
+export function LoadingData({ label = "Memuat data..." }: { label?: string }) {
+  return (
+    <div className={panelClass}>
+      <CapybaraLoader label={label} size="sm" />
+    </div>
+  );
 }
 
 export function Pagination({ current, last, onChange }: { current: number; last: number; onChange: (page: number) => void }) {

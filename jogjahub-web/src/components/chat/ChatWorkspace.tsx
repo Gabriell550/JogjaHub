@@ -20,6 +20,7 @@ import {
 } from "@/src/lib/chatApi";
 import { requestMessage } from "@/src/hooks/useApiRequest";
 import { notifyChatUpdated } from "@/src/hooks/useUnreadChatCount";
+import { CapybaraLoader } from "@/src/components/shared/CapybaraLoader";
 import type { ServiceTenant } from "@/src/types/service";
 
 interface ChatWorkspaceProps {
@@ -541,9 +542,9 @@ export function ChatWorkspace({
 
           <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {tenantsLoading ? (
-              <p role="status" className="col-span-full py-4 text-sm text-[var(--chat-muted)]">
-                Memuat daftar tenant...
-              </p>
+              <div className="col-span-full">
+                <CapybaraLoader label="Memuat daftar tenant..." size="sm" />
+              </div>
             ) : tenants.length === 0 ? (
               <p className="col-span-full py-4 text-sm text-[var(--chat-muted)]">
                 Tidak ada tenant yang cocok dengan pencarianmu.
@@ -675,19 +676,8 @@ export function ChatWorkspace({
             ) : null}
 
             {inboxLoading && conversations.length === 0 ? (
-              <div role="status" className="space-y-3 p-4">
-                {[1, 2, 3].map((row) => (
-                  <div
-                    key={row}
-                    className="flex items-center gap-3 rounded-xl border border-[var(--chat-border)]/60 bg-[var(--chat-bg)] p-3"
-                  >
-                    <div className="h-11 w-11 rounded-full bg-[var(--chat-soft)]" />
-                    <div className="flex-1 space-y-2">
-                      <div className="h-3.5 w-1/2 rounded bg-[var(--chat-soft)]" />
-                      <div className="h-3 w-4/5 rounded bg-[var(--chat-soft)]" />
-                    </div>
-                  </div>
-                ))}
+              <div className="py-4">
+                <CapybaraLoader label="Memuat percakapan..." size="sm" />
               </div>
             ) : visibleConversations.length === 0 ? (
               <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
@@ -852,9 +842,7 @@ export function ChatWorkspace({
                 ) : null}
 
                 {messagesLoading ? (
-                  <p role="status" className="py-10 text-center text-sm text-[var(--chat-muted)]">
-                    Memuat riwayat pesan...
-                  </p>
+                  <CapybaraLoader label="Memuat riwayat pesan..." size="md" />
                 ) : messages.length === 0 ? (
                   <p className="py-10 text-center text-sm text-[var(--chat-muted)]">
                     Belum ada pesan di percakapan ini. Tulis pesan pertama di bawah.

@@ -18,6 +18,7 @@ import {
   panelClass,
   RequestError,
 } from "@/src/components/shared/OperationsUi";
+import { CapybaraLoader } from "@/src/components/shared/CapybaraLoader";
 import {
   approvalLabel,
   PortalProfileContext,
@@ -160,9 +161,9 @@ export default function VendorLayout({ children }: { children: ReactNode }) {
 
   if (!isHydrated || role !== "tenant") {
     return (
-      <p className="grid min-h-dvh place-items-center bg-[#FFF8F2] text-sm font-medium text-[#5A4136]" role="status">
-        Memeriksa sesi...
-      </p>
+      <div className="grid min-h-dvh place-items-center bg-[#FFF8F2]">
+        <CapybaraLoader fullScreen label="Memeriksa sesi..." />
+      </div>
     );
   }
 

@@ -8,6 +8,7 @@ import { ApiError, apiGet, apiPost, type Resource } from "@/src/lib/api";
 import { useAuth } from "@/src/hooks/useAuth";
 import { requestMessage } from "@/src/hooks/useApiRequest";
 import { Field, fieldClass, linkClass, RequestError } from "@/src/components/shared/OperationsUi";
+import { CapybaraLoader } from "@/src/components/shared/CapybaraLoader";
 import styles from "@/src/components/shared/BookingButton.module.css";
 import { orderDate, rupiah } from "@/src/features/booking/bookingDisplay";
 import type { BookingResource } from "@/src/types/booking";
@@ -171,7 +172,13 @@ export function ServiceBookingPanel({ service }: { service: Service }) {
     }
   }
 
-  if (!isHydrated) return <p role="status" className="mt-6">Memeriksa sesi...</p>;
+  if (!isHydrated) {
+    return (
+      <div className="mt-6 border border-[#E2BFB0] bg-[#FFF8F2] py-2">
+        <CapybaraLoader label="Memeriksa sesi..." size="sm" />
+      </div>
+    );
+  }
 
   if (!session) return (
     <div className="mt-6 border border-[#E2BFB0] bg-[#FFF0E5] p-5">
@@ -191,7 +198,7 @@ export function ServiceBookingPanel({ service }: { service: Service }) {
       <p className="text-sm text-[#5A4136]">Mode demo · Pembayaran dan pencairan disimulasikan</p>
       <RequestError message={bookingError} />
       <RequestError message={availabilityError} retry={reloadQuote} />
-      {loading && <p role="status">Memuat ketersediaan...</p>}
+      {loading && <CapybaraLoader label="Memuat ketersediaan jadwal..." size="sm" />}
       {uncertain ? (
         <form onSubmit={submitBooking} className="space-y-3">
           <p className="text-sm">Checkout ini masih menunggu kepastian. Coba lagi untuk memeriksa checkout yang sama.</p>

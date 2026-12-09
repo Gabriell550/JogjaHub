@@ -7,6 +7,7 @@ import { ROUTES } from "@/src/constants/routes";
 import { apiGet, type Resource } from "@/src/lib/api";
 import { useAuth } from "@/src/hooks/useAuth";
 import { requestMessage } from "@/src/hooks/useApiRequest";
+import { CapybaraLoader } from "@/src/components/shared/CapybaraLoader";
 import type { PaginatedServices, Service, ServiceCategory } from "@/src/types/service";
 
 type PresetKey = "all" | "popular" | "rating" | `category:${number}`;
@@ -711,22 +712,10 @@ export function CustomerShopHome() {
                 </div>
               ) : null}
 
-              {/* Loading skeleton */}
+              {/* Loading state */}
               {!browseLoaded ? (
-                <div role="status" className="space-y-8">
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    {[1, 2, 3, 4].map((card) => (
-                      <div key={card} className="space-y-2">
-                        <div className="h-5 w-28 rounded bg-[var(--customer-primary-soft)]" />
-                        <div className="aspect-[1.2] rounded-2xl bg-[var(--customer-primary-soft)]" />
-                      </div>
-                    ))}
-                  </div>
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    {[1, 2, 3, 4].map((card) => (
-                      <div key={card} className="h-[320px] rounded-[22px] bg-[var(--customer-primary-soft)]" />
-                    ))}
-                  </div>
+                <div className="rounded-2xl border border-[var(--customer-border)]/70 bg-[var(--customer-background)] py-8">
+                  <CapybaraLoader label="Memuat katalog layanan..." size="md" />
                 </div>
               ) : null}
 
@@ -896,13 +885,8 @@ export function CustomerShopHome() {
               ) : null}
 
               {filterLoading ? (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {[1, 2, 3, 4].map((item) => (
-                    <div
-                      key={item}
-                      className="h-80 rounded-2xl border border-[var(--customer-border)]/60 bg-[var(--customer-primary-soft)]/70"
-                    />
-                  ))}
+                <div className="rounded-2xl border border-[var(--customer-border)]/70 bg-[var(--customer-background)] py-8">
+                  <CapybaraLoader label="Mencari layanan..." size="md" />
                 </div>
               ) : sortedFilteredServices.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-[var(--customer-border)] bg-[var(--customer-background)] p-10 text-center">

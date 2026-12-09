@@ -7,6 +7,7 @@ import { usePortalProfile } from "@/src/features/vendor/portalProfile";
 import { requestMessage } from "@/src/hooks/useApiRequest";
 import { loadAllTenantBookings } from "@/src/features/vendor/bookingStats";
 import { TenantStatisticsCards } from "@/src/features/vendor/components/TenantStatisticsCards";
+import { CapybaraLoader } from "@/src/components/shared/CapybaraLoader";
 import type { BookingResource } from "@/src/types/booking";
 
 export default function VendorStatisticsPage() {
@@ -86,16 +87,8 @@ export default function VendorStatisticsPage() {
       ) : null}
 
       {loading && records.length === 0 ? (
-        <div role="status" className="grid gap-5">
-          <div className="h-72 rounded-2xl border border-[#E2BFB0]/70 bg-white p-6">
-            <div className="h-4 w-32 rounded bg-[#FFF0E5]" />
-            <div className="mt-3 h-9 w-48 rounded bg-[#FFF0E5]" />
-            <div className="mt-6 h-40 rounded-xl bg-[#FFF8F2]" />
-          </div>
-          <div className="grid gap-5 xl:grid-cols-2">
-            <div className="h-64 rounded-2xl border border-[#E2BFB0]/70 bg-white" />
-            <div className="h-64 rounded-2xl border border-[#E2BFB0]/70 bg-white" />
-          </div>
+        <div className="rounded-2xl border border-[#E2BFB0]/85 bg-white py-10 shadow-xs">
+          <CapybaraLoader label="Memuat statistik..." size="md" />
         </div>
       ) : (
         <>

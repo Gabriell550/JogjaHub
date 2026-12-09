@@ -5,6 +5,7 @@ import { adminApi } from "@/src/features/admin/services/adminApi";
 import type { TenantDocumentType } from "@/src/features/admin/services/adminApi";
 import type { PendingTenant } from "@/src/features/admin/types";
 import { ApiError } from "@/src/lib/api";
+import { CapybaraLoader } from "@/src/components/shared/CapybaraLoader";
 
 function errorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
@@ -110,7 +111,7 @@ function DocumentPreview({
 
       <div className="grid min-h-48 place-items-center overflow-hidden border border-[#E2BFB0] bg-[#FFF8F2] p-3 sm:min-h-64">
         {isLoading ? (
-          <p role="status" className="text-sm text-[#5A4136]">Memuat dokumen...</p>
+          <CapybaraLoader label="Memuat dokumen..." size="sm" />
         ) : error ? (
           <div className="text-center text-sm">
             <p role="alert" className="max-w-sm text-[#BA1A1A]">{error}</p>
@@ -287,8 +288,8 @@ export default function AdminVendorsPage() {
       ) : null}
 
       {isLoading ? (
-        <div role="status" className="grid min-h-72 place-items-center border border-[#E2BFB0] bg-[#FFFCF8] text-sm text-[#5A4136]">
-          Memuat pengajuan dan dokumen verifikasi...
+        <div className="grid min-h-72 place-items-center border border-[#E2BFB0] bg-[#FFFCF8]">
+          <CapybaraLoader label="Memuat pengajuan dan dokumen verifikasi..." size="md" />
         </div>
       ) : !selectedTenant ? (
         <section className="grid min-h-72 place-items-center border border-dashed border-[#8E7164] bg-[#FFFCF8] px-6 text-center">

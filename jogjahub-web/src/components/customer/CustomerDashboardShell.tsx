@@ -7,6 +7,7 @@ import { useAuth } from "@/src/hooks/useAuth";
 import { useUnreadChatCount } from "@/src/hooks/useUnreadChatCount";
 import { ROUTES } from "@/src/constants/routes";
 import { CustomerThemeProvider } from "@/src/components/customer/CustomerThemeProvider";
+import { CapybaraLoader } from "@/src/components/shared/CapybaraLoader";
 
 const navItems = [
   { href: ROUTES.dashboard, label: "Home", shortLabel: "Home", icon: "home" },
@@ -111,11 +112,8 @@ export function CustomerDashboardShell({ children }: { children: ReactNode }) {
 
   if (!isHydrated) {
     return (
-      <main
-        className="grid min-h-dvh place-items-center bg-[#FFF8F2] text-sm font-medium text-[#5A4136]"
-        role="status"
-      >
-        Memuat sesi...
+      <main className="grid min-h-dvh place-items-center bg-[#FFF8F2]">
+        <CapybaraLoader fullScreen label="Memuat sesi..." />
       </main>
     );
   }

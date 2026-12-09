@@ -7,6 +7,7 @@ import { ROUTES } from "@/src/constants/routes";
 import { usePortalProfile } from "@/src/features/vendor/portalProfile";
 import { useUnreadChatCount } from "@/src/hooks/useUnreadChatCount";
 import { requestMessage } from "@/src/hooks/useApiRequest";
+import { CapybaraLoader } from "@/src/components/shared/CapybaraLoader";
 import {
   bookingCode,
   bookingStatusLabels,
@@ -287,6 +288,12 @@ export default function VendorDashboard() {
         </div>
       ) : null}
 
+      {loading && bookings.length === 0 && services.length === 0 && !earnings ? (
+        <div className="rounded-2xl border border-[#E2BFB0]/85 bg-white py-10 shadow-xs">
+          <CapybaraLoader label="Memuat dashboard toko..." size="md" />
+        </div>
+      ) : (
+      <>
       {/* Top Row: Main Mercury Chart Card + Right Summary Card */}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.58fr)_minmax(0,1fr)]">
         {/* Left: Primary Balance & Live Statistics Chart */}
@@ -572,9 +579,7 @@ export default function VendorDashboard() {
 
           <div className="mt-4 flex-1">
             {loading && bookings.length === 0 ? (
-              <p role="status" className="py-6 text-sm text-[#5A4136]">
-                Memuat pesanan terbaru...
-              </p>
+              <CapybaraLoader label="Memuat pesanan terbaru..." size="sm" />
             ) : activeOrders.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[#E2BFB0] bg-[#FFF8F2] p-6 text-center">
                 <p className="text-sm font-semibold text-[#121C2A]">
@@ -771,6 +776,8 @@ export default function VendorDashboard() {
           </div>
         )}
       </section>
+      </>
+      )}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ApiError, apiGet, type Page } from "@/src/lib/api";
 import { ROUTES } from "@/src/constants/routes";
+import { CapybaraLoader } from "@/src/components/shared/CapybaraLoader";
 import { useAuth } from "@/src/hooks/useAuth";
 import type { BookingResource } from "@/src/types/booking";
 import { bookingCode, bookingSchedule, bookingStatusLabels, rupiah } from "@/src/features/booking/bookingDisplay";
@@ -90,8 +91,8 @@ export function CustomerBookingsPage({ view }: { view: BookingsView }) {
       </div>
 
       {loading ? (
-        <div role="status" aria-live="polite" className="border border-[var(--customer-border)] bg-[var(--customer-surface)] p-10 text-center text-[var(--customer-muted)]">
-          Memuat pesanan...
+        <div className="border border-[var(--customer-border)] bg-[var(--customer-surface)] py-6">
+          <CapybaraLoader label="Memuat pesanan..." size="md" />
         </div>
       ) : error ? (
         <div role="alert" className="border border-[#BA1A1A]/40 bg-[#FFF0EE] p-8 text-center">
