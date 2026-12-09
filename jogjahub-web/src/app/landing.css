@@ -66,6 +66,7 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+.landing .hero { overflow: clip; }
 .landing .hero-layout {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
@@ -94,7 +95,20 @@
   letter-spacing: -0.047em;
 }
 .landing .hero-photo { margin: 0; padding: clamp(10px, 1.25vw, 20px); border: 1px solid var(--rule); background: var(--peach); animation: heroRise 700ms var(--ease) 140ms both; }
-.landing .hero-image { position: relative; aspect-ratio: 1; background: var(--rule); }
+.landing .hero-image { position: relative; aspect-ratio: 1; perspective: 900px; }
+.photo-ticket { position: absolute; inset: 0; width: 100%; height: 100%; transform-style: preserve-3d; }
+.ticket-face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; background: var(--paper); }
+.ticket-picture { position: absolute; inset: -6px; transform: translate(calc(var(--layer-x, 0px) * .25), calc(var(--layer-y, 0px) * .25)); }
+.ticket-hint { position: absolute; bottom: 1rem; left: 1rem; padding: .5rem .75rem; background: var(--paper); transform: translate(calc(var(--layer-x, 0px) * .9), calc(var(--layer-y, 0px) * .9)); }
+.ticket-glare { position: absolute; inset: 0; opacity: var(--glare, 0); background: radial-gradient(240px circle at var(--gx, 50%) var(--gy, 30%), #ffffff38, transparent 60%); }
+.ticket-back { transform: rotateY(180deg); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: .75rem; padding: clamp(1rem, 4vw, 3rem); text-align: left; }
+.ticket-back strong { font: 800 clamp(1.3rem, 3vw, 2.5rem)/1.1 var(--font-lexend), sans-serif; }
+.ticket-back .micro { color: var(--jh-primary); }
+@media (prefers-reduced-motion: reduce) {
+  .photo-ticket, .ticket-picture, .ticket-hint { transform: none !important; }
+  .photo-ticket[aria-pressed="true"] { transform: rotateY(180deg) !important; }
+  .ticket-glare { display: none; }
+}
 .landing :is(.hero-image, .editorial-photo, .listing-media) img { object-fit: cover; }
 .landing .micro { font: 700 0.75rem/1.5 ui-monospace, monospace; letter-spacing: 0.105em; text-transform: uppercase; }
 .landing .hero-photo figcaption { padding-top: 12px; color: var(--jh-muted); }
@@ -332,12 +346,12 @@
 .landing .detail span { font-size: 1.15rem; }
 .landing .pager { justify-content: center; margin-top: 24px; font-size: 0.875rem; }
 
-.landing .editorial { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--jh-navy); color: var(--canvas); }
+.landing .editorial { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: clip; background: var(--jh-navy); color: var(--canvas); }
 .landing .editorial-copy { align-self: center; padding: clamp(28px, 5vw, 80px); }
 .landing .editorial h2 { font-size: clamp(2.15rem, 4.1vw, 4.4rem); }
 .landing .editorial p { max-width: 42ch; margin-top: 16px; color: #f2dcd0; }
 .landing .editorial :focus-visible, .landing footer :focus-visible { outline-color: var(--jh-cta); }
-.landing .editorial-photo { grid-area: 1 / 1; min-height: 360px; position: relative; margin: 10px; border: 8px solid var(--canvas); outline: 1px solid var(--rule); }
+.landing .editorial-photo { grid-area: 1 / 1; min-height: 360px; position: relative; overflow: hidden; margin: 10px; border: 8px solid var(--canvas); outline: 1px solid var(--rule); }
 
 .landing .guide { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(24px, 5vw, 80px); }
 .landing .guide .under { margin-top: 12px; }

@@ -5,6 +5,7 @@ import { formatAddress } from "@/src/lib/formatAddress";
 import type { Service } from "@/src/types/service";
 import { ServiceBackLink } from "@/src/components/customer/ServiceBackLink";
 import { ServiceBookingPanel } from "@/src/components/customer/ServiceBookingPanel";
+import { ParallaxMedia } from "@/src/components/motion/Parallax";
 
 interface ServiceResponse {
   success: boolean;
@@ -57,15 +58,17 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
         <div className="border-b border-[#E2BFB0] bg-[#FFF0E5] p-3 sm:p-5 lg:border-b-0 lg:border-r">
           <div className="relative min-h-72 w-full border border-[#E2BFB0] bg-[#FFF8F2] sm:min-h-96 lg:h-full">
             {photo ? (
-              <Image
-                src={photo.full_url}
-                alt={service.name}
-                fill
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover"
-                priority
-                unoptimized
-              />
+              <ParallaxMedia range={32}>
+                <Image
+                  src={photo.full_url}
+                  alt={service.name}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover"
+                  priority
+                  unoptimized
+                />
+              </ParallaxMedia>
             ) : (
               <div className="flex h-full min-h-72 items-center justify-center bg-[#FFF0E5] p-8 text-center font-mono text-xs font-bold uppercase tracking-[0.105em] text-[#A04100]">
                 {service.subcategory?.name ?? "Layanan JogjaHub"}
