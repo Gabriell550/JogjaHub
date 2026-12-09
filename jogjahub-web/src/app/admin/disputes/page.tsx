@@ -26,7 +26,7 @@ function EscrowCase({ booking, onSaved }: { booking: BookingResource; onSaved: (
     <li className={`${panelClass} space-y-4`}>
       <div>
         <h2 className="font-display text-xl font-semibold">{bookingCode(booking.id)}</h2>
-        {booking.service?.tenant?.business_name && <p className="mt-1 text-sm text-[#4B596B]">{booking.service.tenant.business_name}</p>}
+        {booking.service?.tenant?.business_name && <p className="mt-1 text-sm text-[#5A4136]">{booking.service.tenant.business_name}</p>}
       </div>
       <BookingSummary booking={booking} />
       <CompletionIssue booking={booking} />

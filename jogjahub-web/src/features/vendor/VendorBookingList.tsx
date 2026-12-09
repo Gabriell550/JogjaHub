@@ -14,13 +14,13 @@ export function VendorBookingList({ bookings }: { bookings: BookingResource[] })
           <div className="min-w-0">
             <Link href={`${ROUTES.vendorOrders}/${booking.uuid}`} className={linkClass}>{bookingCode(booking.id)}</Link>
             <p className="break-words font-semibold">{booking.service?.name ?? "Layanan"}</p>
-            {booking.customer?.name && <p className="mt-1 break-words text-sm text-[#4B596B]">{booking.customer.name}</p>}
-            <p className="mt-1 text-sm text-[#4B596B]">{bookingSchedule(booking)}</p>
+            {booking.customer?.name && <p className="mt-1 break-words text-sm text-[#5A4136]">{booking.customer.name}</p>}
+            <p className="mt-1 text-sm text-[#5A4136]">{bookingSchedule(booking)}</p>
           </div>
           <div className="space-y-1 text-sm sm:text-right">
             <p className="font-bold">{rupiah(booking.total_amount)}</p>
             <p className="font-semibold">{bookingStatusLabels[booking.status]}</p>
-            {booking.payment?.status && <p className="text-[#4B596B]">Pembayaran · {paymentLabel(booking.payment.status)}</p>}
+            {booking.payment?.status && <p className="text-[#5A4136]">Pembayaran · {paymentLabel(booking.payment.status)}</p>}
           </div>
         </li>
       ))}

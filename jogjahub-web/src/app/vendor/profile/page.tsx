@@ -23,13 +23,13 @@ export default function VendorProfile() {
       <PageHeading title="Manajemen Akun"><ActionButton onClick={logout}>Keluar</ActionButton></PageHeading>
       <div className={`${panelClass} grid gap-3 sm:grid-cols-2`}>
         <div className="min-w-0 break-words">
-          <p className="text-sm text-[#4B596B]">Akun tenant</p>
+          <p className="font-mono text-xs font-bold uppercase tracking-[0.105em] text-[#5A4136]">Akun tenant</p>
           <p className="font-semibold">{session?.user.name}</p>
           <p className="text-sm">{session?.user.email}</p>
           {session?.user.phone && <p className="text-sm">{session.user.phone}</p>}
         </div>
         <div>
-          <p className="text-sm text-[#4B596B]">Status toko</p>
+          <p className="font-mono text-xs font-bold uppercase tracking-[0.105em] text-[#5A4136]">Status toko</p>
           <p role="status" className="font-semibold">{approvalLabel[profile.status]}</p>
           {profile.status === "rejected" && profile.rejection_reason && <p className="mt-1 break-words text-sm">{profile.rejection_reason}</p>}
         </div>

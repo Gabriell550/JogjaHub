@@ -2,35 +2,60 @@
 
 :root {
   color-scheme: light;
+  --jh-canvas: #FFF8F2;
+  --jh-paper: #FFFCF8;
+  --jh-peach: #FFF0E5;
+  --jh-rule: #E2BFB0;
+  --jh-control: #8E7164;
   --jh-primary: #A04100;
+  --jh-primary-hover: #7B3200;
   --jh-cta: #FF6B00;
+  --jh-cta-hover: #E85F00;
   --jh-navy: #1E293B;
   --jh-navy-deep: #0F172A;
   --jh-accent: #FBBF24;
-  --jh-surface: #F8F9FF;
-  --jh-surface-variant: #E6EEFF;
+  --jh-surface: #FFF8F2;
+  --jh-surface-variant: #FFF0E5;
   --jh-text: #121C2A;
   --jh-muted: #5A4136;
   --jh-error: #BA1A1A;
+  --jh-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 html {
   overflow-x: clip;
   scroll-behavior: smooth;
-  scroll-padding-top: 5rem;
+  scroll-padding-top: 5.5rem;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
   overflow-x: clip;
-  background: var(--jh-surface);
+  background: var(--jh-canvas);
   color: var(--jh-text);
   font-family: var(--font-inter), sans-serif;
 }
 
 .font-display {
   font-family: var(--font-lexend), sans-serif;
+}
+
+.font-serif-italic {
+  font-family: var(--landing-serif), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.jh-weave-band {
+  display: block;
+  height: clamp(22px, 3.6vw, 44px);
+  background: var(--jh-primary);
+  mask: url("/images/section-weave.svg") left top / auto 100% repeat-x;
+}
+
+.jh-weave-band-light {
+  background: var(--jh-canvas);
 }
 
 * {
@@ -42,6 +67,28 @@ input,
 textarea,
 select {
   font: inherit;
+}
+
+a[href],
+button:not(:disabled),
+summary,
+select:not(:disabled),
+label[for],
+[role="button"]:not([aria-disabled="true"]),
+[role="tab"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled,
+input:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--jh-primary);
+  outline-offset: 3px;
 }
 
 img {
@@ -64,5 +111,11 @@ a {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+
+  .parallax-media-inner {
+    top: 0 !important;
+    bottom: 0 !important;
+    transform: none !important;
   }
 }

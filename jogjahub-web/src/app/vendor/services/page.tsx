@@ -35,7 +35,7 @@ export default function VendorServices() {
   return (
     <section className="space-y-5">
       <PageHeading title="Layanan">
-        {editing === null && <ActionButton disabled={busy} onClick={() => { setError(""); setEditing("new"); }}>Tambah layanan</ActionButton>}
+        {editing === null && <ActionButton variant="primary" disabled={busy} onClick={() => { setError(""); setEditing("new"); }}>Tambah layanan</ActionButton>}
       </PageHeading>
       {editing !== null ? (
         <ServiceForm serviceId={editing === "new" ? null : editing} onCancel={() => setEditing(null)} onSaved={() => {
@@ -58,10 +58,10 @@ export default function VendorServices() {
                     return (
                       <li key={service.id} className={`${panelClass} space-y-4`}>
                         <div className="flex items-start gap-3">
-                          {photo && <Image src={photo.full_url} alt="" width={72} height={72} unoptimized className="size-16 shrink-0 rounded-lg object-cover" />}
+                          {photo && <Image src={photo.full_url} alt="" width={72} height={72} unoptimized className="size-16 shrink-0 border border-[#E2BFB0] object-cover" />}
                           <div className="min-w-0 break-words">
-                            <h2 className="font-display text-lg font-semibold">{service.name}</h2>
-                            <p className="text-sm text-[#4B596B]">{service.subcategory?.name}</p>
+                            <h2 className="font-display text-lg font-bold text-[#121C2A]">{service.name}</h2>
+                            <p className="text-sm text-[#5A4136]">{service.subcategory?.name}</p>
                             <p className="mt-1 text-sm font-semibold">{rupiah(service.price)} · {service.price_type === "per_night" ? "Per malam" : "Per sesi"}</p>
                             <p className="mt-1 text-sm">{active ? "Aktif" : "Nonaktif"}</p>
                           </div>

@@ -1,8 +1,10 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/src/hooks/useAuth";
+import { ROUTES } from "@/src/constants/routes";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -34,27 +36,86 @@ export default function AdminLoginPage() {
       }
       router.push("/admin");
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Login gagal. Periksa kembali email dan kata sandi.");
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Login gagal. Periksa kembali email dan kata sandi.",
+      );
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F8F9FF] px-4">
-      <section className="w-full max-w-sm border border-[#D3E2ED] bg-white p-8 shadow-lg" aria-labelledby="admin-login-title">
-        <h1 id="admin-login-title" className="font-display text-xl font-semibold text-[#121C2A]">Login Admin</h1>
-        <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
-          <label className="block text-sm font-medium text-[#121C2A]" htmlFor="email">Email
-            <input id="email" name="email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} className="mt-2 min-h-12 w-full rounded-md border border-[#8E7164]/50 px-3 text-base" />
-          </label>
-          <label className="block text-sm font-medium text-[#121C2A]" htmlFor="password">Kata sandi
-            <input id="password" name="password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 min-h-12 w-full rounded-md border border-[#8E7164]/50 px-3 text-base" />
-          </label>
-          {error ? <p role="alert" className="text-sm text-[#BA1A1A]">{error}</p> : null}
-          <button type="submit" disabled={isSubmitting} className="min-h-12 w-full rounded-md bg-[#121C2A] font-semibold text-white disabled:opacity-60">{isSubmitting ? "Memproses..." : "Masuk"}</button>
-        </form>
-      </section>
-    </div>
+    <main className="flex min-h-dvh flex-col justify-between bg-[#FFF8F2] text-[#121C2A]">
+      <div className="flex flex-1 items-center justify-center px-4 py-10">
+        <section
+          className="w-full max-w-md border border-[#E2BFB0] bg-[#FFFCF8] p-7 sm:p-9"
+          aria-labelledby="admin-login-title"
+        >
+          <Link
+            href={ROUTES.home}
+            className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#A04100] underline-offset-4 hover:underline"
+          >
+            <span aria-hidden="true">&larr;</span>
+            Kembali ke beranda
+          </Link>
+
+          <p className="font-mono text-xs font-bold uppercase tracking-[0.105em] text-[#A04100]">
+            Portal Admin
+          </p>
+          <h1
+            id="admin-login-title"
+            className="font-display mt-2 text-3xl font-extrabold tracking-[-0.04em] text-[#121C2A]"
+          >
+            Masuk Admin <span className="font-serif-italic text-[#A04100]">JogjaHub</span>
+          </h1>
+
+          <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
+            <label className="block text-sm font-semibold text-[#121C2A]" htmlFor="email">
+              Email
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="username"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="admin@jogjahub.id"
+                className="mt-1.5 min-h-12 w-full border border-[#8E7164] bg-[#FFF8F2] px-3.5 text-sm font-normal text-[#121C2A] placeholder:text-[#5A4136] focus:border-[#A04100] focus:bg-[#FFFCF8]"
+              />
+            </label>
+            <label className="block text-sm font-semibold text-[#121C2A]" htmlFor="password">
+              Kata sandi
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="Masukkan kata sandi"
+                className="mt-1.5 min-h-12 w-full border border-[#8E7164] bg-[#FFF8F2] px-3.5 text-sm font-normal text-[#121C2A] placeholder:text-[#5A4136] focus:border-[#A04100] focus:bg-[#FFFCF8]"
+              />
+            </label>
+            {error ? (
+              <p role="alert" className="border border-[#BA1A1A]/40 bg-[#FFF0EE] p-3 text-sm text-[#8F1712]">
+                {error}
+              </p>
+            ) : null}
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="min-h-12 w-full border border-[#121C2A] bg-[#121C2A] font-bold text-[#FFF8F2] transition-colors hover:bg-[#1E293B] disabled:opacity-60"
+            >
+              {isSubmitting ? "Memproses..." : "Masuk sebagai Admin"}
+            </button>
+          </form>
+        </section>
+      </div>
+      <div className="jh-weave-band" aria-hidden="true" />
+    </main>
   );
 }

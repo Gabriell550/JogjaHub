@@ -173,18 +173,20 @@ export function ServiceBookingPanel({ service }: { service: Service }) {
   if (!isHydrated) return <p role="status" className="mt-6">Memeriksa sesi...</p>;
 
   if (!session) return (
-    <div className="mt-6 rounded-xl bg-[#F0F4FF] p-4">
+    <div className="mt-6 border border-[#E2BFB0] bg-[#FFF0E5] p-5">
       <RequestError message={bookingError} />
-      <p>Masuk sebagai customer untuk memesan layanan ini.</p>
-      <Link href={`${ROUTES.login}?role=customer`} className={linkClass}>Masuk untuk memesan</Link>
+      <p className="text-sm text-[#121C2A]">Masuk sebagai customer untuk memesan layanan ini.</p>
+      <Link href={`${ROUTES.login}?role=customer`} className="mt-3 inline-flex min-h-11 items-center border border-[#121C2A] bg-[#FF6B00] px-5 text-sm font-bold text-[#121C2A] transition-colors hover:bg-[#E85F00]">
+        Masuk untuk memesan
+      </Link>
     </div>
   );
 
-  if (session.user.role !== "customer") return <p className="mt-6">Booking layanan hanya tersedia untuk akun customer.</p>;
+  if (session.user.role !== "customer") return <p className="mt-6 border border-[#E2BFB0] bg-[#FFF0E5] p-4 text-sm text-[#5A4136]">Booking layanan hanya tersedia untuk akun customer.</p>;
 
   return (
-    <section className="mt-7 space-y-3 rounded-2xl border border-[#DFE6F3] bg-[#F8FAFF] p-4 sm:p-6">
-      <h2 className="font-display text-xl font-semibold">Pesan layanan ini</h2>
+    <section className="mt-7 space-y-3 border border-[#E2BFB0] bg-[#FFF8F2] p-4 sm:p-6">
+      <h2 className="font-display text-xl font-bold tracking-tight text-[#121C2A]">Pesan layanan ini</h2>
       <p className="text-sm text-[#5A4136]">Mode demo · Pembayaran dan pencairan disimulasikan</p>
       <RequestError message={bookingError} />
       <RequestError message={availabilityError} retry={reloadQuote} />
@@ -222,9 +224,9 @@ export function ServiceBookingPanel({ service }: { service: Service }) {
               </select>
             </Field>
           </fieldset>
-          <p className="font-semibold" aria-live="polite">Total {isHotel && !nights ? "—" : rupiah(amount)} {isHotel && nights > 0 && <span className="text-sm font-normal">· {nights} malam</span>}</p>
-          {reviewQuote && <p role="status" className="text-sm">Periksa harga dan jadwal terbaru sebelum mengonfirmasi checkout.</p>}
-          <ActionButton type="submit" className="w-full" disabled={submitting || (scheduled && !slots.length)}>
+          <p className="font-semibold text-[#121C2A]" aria-live="polite">Total {isHotel && !nights ? "-" : rupiah(amount)} {isHotel && nights > 0 && <span className="text-sm font-normal text-[#5A4136]">· {nights} malam</span>}</p>
+          {reviewQuote && <p role="status" className="text-sm text-[#A04100]">Periksa harga dan jadwal terbaru sebelum mengonfirmasi checkout.</p>}
+          <ActionButton variant="primary" type="submit" className="w-full" disabled={submitting || (scheduled && !slots.length)}>
             {submitting ? "Memproses..." : "Simulasikan Pembayaran"}
           </ActionButton>
         </form>
