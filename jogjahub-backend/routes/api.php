@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use App\Http\Middleware\CatalogCache;
 
 /*
 |--------------------------------------------------------------------------
@@ -27,9 +28,9 @@ Route::prefix('v1')->group(function () {
 
 
     Route::get('/categories', [\App\Http\Controllers\Api\Customer\CategoryController::class, 'index']);
-    Route::get('/tenants/map', [\App\Http\Controllers\Api\Customer\TenantController::class, 'map']);
-    Route::get('/tenants', [\App\Http\Controllers\Api\Customer\TenantController::class, 'index']);
-    Route::get('/services', [\App\Http\Controllers\Api\Customer\ServiceController::class, 'index']);
+    Route::get('/tenants/map', [\App\Http\Controllers\Api\Customer\TenantController::class, 'map'])->middleware(CatalogCache::class);
+    Route::get('/tenants', [\App\Http\Controllers\Api\Customer\TenantController::class, 'index'])->middleware(CatalogCache::class);
+    Route::get('/services', [\App\Http\Controllers\Api\Customer\ServiceController::class, 'index'])->middleware(CatalogCache::class);
     Route::get('/service-photos/{filename}', function (string $filename) {
         $disk = Storage::disk('public');
         $path = 'services/' . $filename;
@@ -43,7 +44,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/services/{service}', [\App\Http\Controllers\Api\Customer\ServiceController::class, 'show']);
     Route::get('/services/{service}/slots', [\App\Http\Controllers\Api\Customer\ServiceController::class, 'slots']);
     Route::get('services/{service}/reviews', [\App\Http\Controllers\Api\Customer\ServiceController::class, 'reviews']);
-    Route::get('tenants/{tenant}', [\App\Http\Controllers\Api\Customer\TenantController::class, 'show']);
+    Route::get('tenants/{tenant}', [\App\Http\Controllers\Api\Customer\TenantController::class, 'show'])->middleware(CatalogCache::class);
 
     // ===== Authenticated, semua role (logout dipisah, bukan punya 1 role spesifik) =====
     Route::middleware('auth:sanctum')->group(function () {
@@ -86,6 +87,7 @@ Route::prefix('v1')->group(function () {
 
         // Operasional layanan, slot, dan booking WAJIB sudah approved
         Route::middleware('tenant.approved')->group(function () {
+            Route::get('dashboard/summary', \App\Http\Controllers\Api\Tenant\DashboardController::class);
             Route::get('demo-earnings', [\App\Http\Controllers\Api\Tenant\DemoEarningsController::class, 'index']);
             Route::get('demo-payout-destination', [\App\Http\Controllers\Api\Tenant\DemoEarningsController::class, 'destination']);
             Route::put('demo-payout-destination', [\App\Http\Controllers\Api\Tenant\DemoEarningsController::class, 'saveDestination']);

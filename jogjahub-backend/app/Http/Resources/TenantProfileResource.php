@@ -12,7 +12,7 @@ class TenantProfileResource extends JsonResource
         // Data sensitif (dokumen KTP/NIB, alasan penolakan) hanya boleh dilihat
         // oleh pemilik profil atau admin — jangan bocor ke endpoint publik.
         $viewer = $request->user();
-        $canSeePrivate = $viewer
+        $canSeePrivate = !$request->is('api/v1/tenants*', 'api/v1/services*') && $viewer
             && ($viewer->role === 'admin' || $viewer->id === $this->user_id);
 
         return [
