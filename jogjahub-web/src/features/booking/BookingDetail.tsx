@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { ROUTES } from "@/src/constants/routes";
 import { useApiAction, useApiQuery } from "@/src/hooks/useApiRequest";
@@ -23,11 +23,33 @@ function Detail({ role, uuid }: { role: "customer" | "tenant"; uuid: string }) {
   const [updated, setUpdated] = useState<BookingResource>();
   const [reason, setReason] = useState("");
   const [reporting, setReporting] = useState(false);
-  const [proofFile, setProofFile] = useState<File | null>(null);
   const [qrisMissing, setQrisMissing] = useState(false);
+  const [qrisVersion] = useState(() => Date.now());
+  const [showPaidModal, setShowPaidModal] = useState(false);
+  const prevPaymentStatus = useRef<string | null | undefined>(undefined);
+  const paidAlertShown = useRef(false);
   const base = query.data?.data;
   const booking = base && updated ? { ...base, ...updated } : base;
   const tenant = role === "tenant";
+
+  const paymentStatus = booking?.payment?.status;
+  useEffect(() => {
+    if (!booking || tenant) return;
+    if (prevPaymentStatus.current === "pending" && paymentStatus === "paid" && !paidAlertShown.current) {
+      paidAlertShown.current = true;
+      setShowPaidModal(true);
+    }
+    prevPaymentStatus.current = paymentStatus;
+  }, [booking, paymentStatus, tenant]);
+
+  useEffect(() => {
+    if (tenant || booking?.status !== "pending" || paymentStatus !== "pending") return;
+    const timer = window.setInterval(() => {
+      query.reload();
+    }, 5000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tenant, booking?.status, paymentStatus]);
   const backLink = tenant ? ROUTES.vendorOrders
     : booking?.status === "completed" || booking?.status === "cancelled" ? ROUTES.dashboardHistory : ROUTES.dashboardOrders;
 
@@ -43,17 +65,6 @@ function Detail({ role, uuid }: { role: "customer" | "tenant"; uuid: string }) {
       setUpdated(response.data);
       setReporting(false);
       setReason("");
-    });
-  }
-
-  function uploadProof(file: File) {
-    void action.run(async () => {
-      const formData = new FormData();
-      formData.append("payment_proof", file);
-      await apiPost(`${endpoint}/payment-proof`, formData);
-      setProofFile(null);
-      setUpdated(undefined);
-      query.reload();
     });
   }
 
@@ -80,46 +91,39 @@ function Detail({ role, uuid }: { role: "customer" | "tenant"; uuid: string }) {
               <div>
                 <h2 className="font-display text-lg font-bold text-[#121C2A]">Pembayaran QRIS JogjaHub</h2>
                 <p className="mt-1 text-sm text-[#5A4136]">
-                  Transfer tepat <strong>{rupiah(booking.total_amount)}</strong> ke QRIS resmi JogjaHub untuk pesanan <strong>{bookingCode(booking.id)}</strong>. Dana akan ditahan di escrow dan dicairkan ke tenant setelah pesanan selesai.
+                  Transfer tepat <strong>{rupiah(booking.total_amount)}</strong> ke QRIS resmi JogjaHub untuk pesanan <strong>{bookingCode(booking.id)}</strong>. Setelah membayar, tidak perlu upload bukti — Admin JogjaHub akan memverifikasi mutasi masuk, lalu dana ditahan di escrow dan pesanan diteruskan ke tenant.
                 </p>
               </div>
               {qrisMissing ? (
                 <p className="border border-[#E2BFB0] bg-[#FFF0E5] p-3 text-sm text-[#5A4136]">
-                  Gambar QRIS belum diunggah ke server backend (<code className="font-mono">storage/app/public/payment/qris-jogjahub.png</code>).
+                  Gambar QRIS belum diunggah ke server backend (<code className="font-mono">storage/app/public/payment/qris-jogjahub.jpeg</code>).
                 </p>
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={`${API_BASE_URL}/payment/qris`}
+                  src={`${API_BASE_URL}/payment/qris?v=${qrisVersion}`}
                   alt="QRIS resmi JogjaHub"
                   className="max-w-xs border border-[#E2BFB0] bg-white p-2"
                   onError={() => setQrisMissing(true)}
                 />
               )}
-              {booking.payment.payment_proof_url && (
-                <div className="space-y-2 border border-[#E2BFB0] bg-[#FFF0E5] p-3 text-sm text-[#121C2A]">
-                  <p className="font-semibold">Bukti pembayaran sudah diunggah. Menunggu verifikasi Admin JogjaHub.</p>
-                  <a href={booking.payment.payment_proof_url} target="_blank" rel="noreferrer" className={linkClass}>Lihat bukti pembayaran</a>
-                </div>
-              )}
-              <form className="space-y-3" onSubmit={(event) => {
-                event.preventDefault();
-                if (proofFile) uploadProof(proofFile);
-              }}>
-                <Field label={booking.payment.payment_proof_url ? "Ganti bukti pembayaran" : "Upload bukti pembayaran"}>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className={fieldClass}
-                    required
-                    onChange={(event) => setProofFile(event.target.files?.[0] ?? null)}
-                  />
-                </Field>
-                <ActionButton type="submit" disabled={action.busy || !proofFile}>
-                  {action.busy ? "Mengunggah..." : "Kirim Bukti Pembayaran"}
-                </ActionButton>
-              </form>
+              <p className="border border-[#E2BFB0] bg-[#FFF0E5] p-3 text-sm font-semibold text-[#121C2A]">
+                Menunggu verifikasi pembayaran oleh Admin JogjaHub.
+              </p>
             </section>
+          )}
+          {showPaidModal && booking && (
+            <div role="dialog" aria-modal="true" aria-labelledby="paid-modal-title" className="fixed inset-0 z-50 flex items-center justify-center bg-[#121C2A]/60 p-4">
+              <div className={`${panelClass} w-full max-w-md space-y-4`}>
+                <h2 id="paid-modal-title" className="font-display text-xl font-bold text-[#121C2A]">Pembayaran Berhasil!</h2>
+                <p className="text-sm text-[#5A4136]">
+                  Pembayaran sebesar <strong>{rupiah(booking.total_amount)}</strong> untuk pesanan <strong>{bookingCode(booking.id)}</strong> telah diverifikasi oleh Admin JogjaHub. Dana ditahan di escrow dan pesanan kini diteruskan ke tenant.
+                </p>
+                <div className="flex justify-end">
+                  <ActionButton onClick={() => setShowPaidModal(false)}>Mengerti</ActionButton>
+                </div>
+              </div>
+            </div>
           )}
           <RequestError message={action.error} />
           {tenant && booking.status === "pending" && (

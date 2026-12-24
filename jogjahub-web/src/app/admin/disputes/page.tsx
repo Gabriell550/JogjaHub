@@ -26,15 +26,13 @@ function PendingPaymentCard({ booking, onConfirmed }: { booking: BookingResource
         {booking.service?.tenant?.business_name && <p className="mt-1 text-sm text-[#5A4136]">{booking.service.tenant.business_name}</p>}
       </div>
       <BookingSummary booking={booking} />
-      {proofUrl ? (
+      {proofUrl && (
         <div className="space-y-2">
           <a href={proofUrl} target="_blank" rel="noreferrer" className={linkClass}>Lihat bukti pembayaran</a>
         </div>
-      ) : (
-        <p className="text-sm text-[#5A4136]">Customer belum mengunggah bukti pembayaran.</p>
       )}
       <RequestError message={error} />
-      <ActionButton disabled={busy || !proofUrl} onClick={confirm}>
+      <ActionButton disabled={busy} onClick={confirm}>
         {busy ? "Memproses..." : "Konfirmasi Pembayaran"}
       </ActionButton>
     </li>

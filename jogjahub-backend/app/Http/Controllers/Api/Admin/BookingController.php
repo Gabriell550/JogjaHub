@@ -61,10 +61,10 @@ class BookingController extends Controller
 
         $payment = $booking->payment;
 
-        if (!$payment || !$payment->payment_proof_url) {
+        if (!$payment) {
             return response()->json([
                 'success' => false,
-                'message' => 'Customer belum mengupload bukti pembayaran. Mohon tunggu.',
+                'message' => 'Data pembayaran tidak ditemukan.',
             ], 422);
         }
 

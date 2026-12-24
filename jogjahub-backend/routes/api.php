@@ -49,7 +49,7 @@ Route::prefix('v1')->group(function () {
             $path = "payment/qris-jogjahub.{$ext}";
             if ($disk->exists($path)) {
                 return $disk->response($path, null, [
-                    'Cache-Control' => 'public, max-age=3600',
+                    'Cache-Control' => 'no-cache, must-revalidate',
                     'X-Content-Type-Options' => 'nosniff',
                 ]);
             }

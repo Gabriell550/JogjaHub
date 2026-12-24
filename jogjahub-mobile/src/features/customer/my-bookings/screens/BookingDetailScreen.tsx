@@ -2,12 +2,10 @@ import React, { useCallback, useRef, useState } from 'react';
 import { Alert, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import * as ImagePicker from 'expo-image-picker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiErrorMessage } from '../../../../api/apiErrorMessage';
 import { bookingApi } from '../../../../api/bookingApi';
 import { chatApi } from '../../../../api/chatApi';
-import { paymentApi } from '../../../../api/paymentApi';
 import { API_BASE_URL } from '../../../../constants/config';
 import { colors, radius, typography } from '../../../../constants/theme';
 import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
@@ -26,8 +24,11 @@ export default function BookingDetailScreen({ navigation, route }: Props) {
   const [reason, setReason] = useState('');
   const [rating, setRating] = useState(0);
   const [qrisError, setQrisError] = useState(false);
+  const [qrisVersion] = useState(() => Date.now());
   const busy = useRef(false);
   const mutationVersion = useRef(0);
+  const prevPaymentStatus = useRef<string | undefined>(undefined);
+  const paidAlertShown = useRef(false);
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -47,7 +48,17 @@ export default function BookingDetailScreen({ navigation, route }: Props) {
           timer = setTimeout(refresh, 5000);
           return;
         }
-        setBooking(data.data);
+        const next = data.data;
+        if (prevPaymentStatus.current === 'pending' && next.payment?.status === 'paid' && !paidAlertShown.current) {
+          paidAlertShown.current = true;
+          const paidAmount = Number(next.total_amount ?? next.service?.price ?? 0).toLocaleString('id-ID');
+          Alert.alert(
+            'Pembayaran Berhasil!',
+            `Pembayaran sebesar Rp ${paidAmount} untuk pesanan ${bookingLabel(next)} telah diverifikasi oleh Admin JogjaHub. Dana ditahan di escrow dan pesanan diteruskan ke tenant.`,
+          );
+        }
+        prevPaymentStatus.current = next.payment?.status;
+        setBooking(next);
         setFailed(false);
         loaded = true;
         if (data.data.status === 'cancelled' ||
@@ -86,24 +97,6 @@ export default function BookingDetailScreen({ navigation, route }: Props) {
   const openForm = (type: typeof form) => { setReason(''); setRating(0); setForm(type); };
   const amount = Number(booking.total_amount ?? booking.service?.price ?? 0);
 
-  const pickAndUploadProof = () => void run(async () => {
-    const picked = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.8,
-    });
-    if (picked.canceled || !picked.assets[0]) return;
-    const asset = picked.assets[0];
-    const formData = new FormData();
-    formData.append('payment_proof', {
-      uri: asset.uri,
-      name: asset.fileName ?? `proof-${Date.now()}.jpg`,
-      type: asset.mimeType ?? 'image/jpeg',
-    } as unknown as Blob);
-    await paymentApi.uploadPaymentProof(id, formData);
-    Alert.alert('Berhasil', 'Bukti pembayaran berhasil diunggah. Menunggu verifikasi Admin JogjaHub.');
-    setAttempt(value => value + 1);
-  });
-
   return (
     <SafeAreaView style={styles.screen} edges={['bottom', 'left', 'right']}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
@@ -127,26 +120,19 @@ export default function BookingDetailScreen({ navigation, route }: Props) {
           <View style={styles.paymentCard}>
             <Text style={styles.heading}>Pembayaran QRIS JogjaHub</Text>
             <Text style={styles.hint}>
-              Bayar tepat Rp {amount.toLocaleString('id-ID')} untuk pesanan {bookingLabel(booking)}. Dana ditahan di escrow dan dicairkan ke tenant setelah pesanan selesai.
+              Bayar tepat Rp {amount.toLocaleString('id-ID')} untuk pesanan {bookingLabel(booking)}. Tidak perlu upload bukti — Admin JogjaHub akan memverifikasi mutasi masuk, lalu dana ditahan di escrow dan pesanan diteruskan ke tenant.
             </Text>
             {qrisError ? (
               <Text style={styles.hint}>Gambar QRIS belum tersedia di server backend.</Text>
             ) : (
               <Image
-                source={{ uri: `${API_BASE_URL}/payment/qris` }}
+                source={{ uri: `${API_BASE_URL}/payment/qris?v=${qrisVersion}` }}
                 style={styles.qrisImage}
                 resizeMode="contain"
                 onError={() => setQrisError(true)}
               />
             )}
-            {!!booking.payment.payment_proof_url && (
-              <Text style={styles.hint}>Bukti pembayaran sudah diunggah. Menunggu verifikasi Admin JogjaHub.</Text>
-            )}
-            <Action
-              label={saving ? 'Mengunggah…' : booking.payment.payment_proof_url ? 'Ganti Bukti Pembayaran' : 'Upload Bukti Pembayaran'}
-              disabled={saving}
-              onPress={pickAndUploadProof}
-            />
+            <Text style={styles.hint}>Menunggu verifikasi pembayaran oleh Admin JogjaHub.</Text>
           </View>
         )}
         {booking.status === 'confirmed' && <Text style={styles.hint}>
