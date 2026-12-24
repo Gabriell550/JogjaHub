@@ -5,10 +5,10 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import { ROUTES } from "@/src/constants/routes";
 import { useApiAction, useApiQuery } from "@/src/hooks/useApiRequest";
-import { apiPatch, apiPost, type Resource } from "@/src/lib/api";
+import { API_BASE_URL, apiPatch, apiPost, type Resource } from "@/src/lib/api";
 import { ActionButton, Field, fieldClass, linkClass, LoadingData, PageHeading, panelClass, RequestError } from "@/src/components/shared/OperationsUi";
 import { BookingSummary, CompletionIssue } from "@/src/features/booking/BookingSummary";
-import { bookingCode, hasOpenIssue } from "@/src/features/booking/bookingDisplay";
+import { bookingCode, hasOpenIssue, rupiah } from "@/src/features/booking/bookingDisplay";
 import type { BookingResource } from "@/src/types/booking";
 
 export function BookingDetail({ role }: { role: "customer" | "tenant" }) {
@@ -23,6 +23,8 @@ function Detail({ role, uuid }: { role: "customer" | "tenant"; uuid: string }) {
   const [updated, setUpdated] = useState<BookingResource>();
   const [reason, setReason] = useState("");
   const [reporting, setReporting] = useState(false);
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [qrisMissing, setQrisMissing] = useState(false);
   const base = query.data?.data;
   const booking = base && updated ? { ...base, ...updated } : base;
   const tenant = role === "tenant";
@@ -44,6 +46,17 @@ function Detail({ role, uuid }: { role: "customer" | "tenant"; uuid: string }) {
     });
   }
 
+  function uploadProof(file: File) {
+    void action.run(async () => {
+      const formData = new FormData();
+      formData.append("payment_proof", file);
+      await apiPost(`${endpoint}/payment-proof`, formData);
+      setProofFile(null);
+      setUpdated(undefined);
+      query.reload();
+    });
+  }
+
   return (
     <section className={`space-y-5 ${tenant ? "" : "mx-auto max-w-4xl px-4 py-8 sm:px-6"}`}>
       <Link href={backLink} className={linkClass}>Kembali ke {backLink === ROUTES.dashboardHistory ? "riwayat" : "pesanan"}</Link>
@@ -61,6 +74,52 @@ function Detail({ role, uuid }: { role: "customer" | "tenant"; uuid: string }) {
               <p>Penerimaan sudah tercatat. Simpan tujuan pencairan untuk melanjutkan proses.</p>
               <Link href={`${ROUTES.vendorProfile}#tujuan-pencairan`} className={linkClass}>Atur tujuan pencairan</Link>
             </div>
+          )}
+          {!tenant && booking.status === "pending" && booking.payment?.status === "pending" && (
+            <section className={`${panelClass} space-y-4`}>
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#121C2A]">Pembayaran QRIS JogjaHub</h2>
+                <p className="mt-1 text-sm text-[#5A4136]">
+                  Transfer tepat <strong>{rupiah(booking.total_amount)}</strong> ke QRIS resmi JogjaHub untuk pesanan <strong>{bookingCode(booking.id)}</strong>. Dana akan ditahan di escrow dan dicairkan ke tenant setelah pesanan selesai.
+                </p>
+              </div>
+              {qrisMissing ? (
+                <p className="border border-[#E2BFB0] bg-[#FFF0E5] p-3 text-sm text-[#5A4136]">
+                  Gambar QRIS belum diunggah ke server backend (<code className="font-mono">storage/app/public/payment/qris-jogjahub.png</code>).
+                </p>
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={`${API_BASE_URL}/payment/qris`}
+                  alt="QRIS resmi JogjaHub"
+                  className="max-w-xs border border-[#E2BFB0] bg-white p-2"
+                  onError={() => setQrisMissing(true)}
+                />
+              )}
+              {booking.payment.payment_proof_url && (
+                <div className="space-y-2 border border-[#E2BFB0] bg-[#FFF0E5] p-3 text-sm text-[#121C2A]">
+                  <p className="font-semibold">Bukti pembayaran sudah diunggah. Menunggu verifikasi Admin JogjaHub.</p>
+                  <a href={booking.payment.payment_proof_url} target="_blank" rel="noreferrer" className={linkClass}>Lihat bukti pembayaran</a>
+                </div>
+              )}
+              <form className="space-y-3" onSubmit={(event) => {
+                event.preventDefault();
+                if (proofFile) uploadProof(proofFile);
+              }}>
+                <Field label={booking.payment.payment_proof_url ? "Ganti bukti pembayaran" : "Upload bukti pembayaran"}>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className={fieldClass}
+                    required
+                    onChange={(event) => setProofFile(event.target.files?.[0] ?? null)}
+                  />
+                </Field>
+                <ActionButton type="submit" disabled={action.busy || !proofFile}>
+                  {action.busy ? "Mengunggah..." : "Kirim Bukti Pembayaran"}
+                </ActionButton>
+              </form>
+            </section>
           )}
           <RequestError message={action.error} />
           {tenant && booking.status === "pending" && (

@@ -9,10 +9,10 @@ export type CreateBookingPayload = {
   slot_id?: number;
   check_in_date?: string;
   check_out_date?: string;
-  demo_payment_method: DemoPaymentMethod;
-  demo_checkout_key: string;
-  demo_expected_amount: number;
-  demo_pickup: boolean;
+  demo_payment_method?: DemoPaymentMethod;
+  demo_checkout_key?: string;
+  demo_expected_amount?: number;
+  demo_pickup?: boolean;
 };
 
 export const bookingApi = {

@@ -34,6 +34,8 @@ export interface BookingResource {
   payment?: {
     amount?: number | string | null;
     status?: string | null;
+    payment_proof_url?: string | null;
+    expires_at?: string | null;
     paid_at?: string | null;
     fund_status?: FundStatus | null;
     platform_fee?: number | string | null;

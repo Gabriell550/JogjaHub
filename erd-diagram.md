@@ -1,11 +1,14 @@
-# ERD - Sistem Direktori & Booking Layanan Multi-Tenant
+# ERD - Sistem Direktori & Booking Layanan Multi-Tenant (JogjaHub)
 
 ```mermaid
 erDiagram
     USERS ||--o{ TENANT_PROFILES : "has"
-    USERS ||--o{ CHATBOT_CONVERSATIONS : "starts"
     USERS ||--o{ BOOKINGS : "makes"
+    USERS ||--o{ BOOKINGS : "resolves"
     USERS ||--o{ REVIEWS : "writes"
+    USERS ||--o{ CONVERSATIONS : "starts_as_customer"
+    USERS ||--o{ CONVERSATIONS : "receives_as_tenant"
+    USERS ||--o{ MESSAGES : "sends"
 
     CATEGORIES ||--o{ SUBCATEGORIES : "has"
     CATEGORIES ||--o{ TENANT_CATEGORIES : "classifies"
@@ -19,123 +22,192 @@ erDiagram
     SERVICES ||--o{ BOOKINGS : "booked_for"
 
     TIME_SLOTS ||--o{ BOOKINGS : "reserved_in"
+    TIME_SLOTS ||--o{ BOOKING_SLOTS : "linked_in"
 
-    BOOKINGS ||--o{ REVIEWS : "gets"
+    BOOKINGS ||--o{ BOOKING_SLOTS : "reserves"
+    BOOKINGS ||--o| PAYMENTS : "paid_via"
+    BOOKINGS ||--o| REVIEWS : "gets"
 
-    CHATBOT_CONVERSATIONS ||--o{ CHATBOT_MESSAGES : "contains"
-    FAQS ||--o{ CHATBOT_MESSAGES : "matched_by"
+    CONVERSATIONS ||--o{ MESSAGES : "contains"
 
     USERS {
-        int id PK
+        bigint id PK
         string name
-        string email
+        string email UK
+        string phone
+        string avatar_url
+        timestamp email_verified_at
         string password
         string role
-        string phome
-        datetime created_at
+        string remember_token
+        timestamp created_at
+        timestamp updated_at
     }
 
     CATEGORIES {
-        int id PK
+        bigint id PK
         string name
+        timestamp created_at
+        timestamp updated_at
     }
 
     SUBCATEGORIES {
-        int id PK
-        int categories_id FK
+        bigint id PK
+        bigint category_id FK
         string name
+        boolean requires_time_slot
+        timestamp created_at
+        timestamp updated_at
     }
 
     TENANT_PROFILES {
-        int id PK
-        int user_id FK
+        bigint id PK
+        uuid uuid UK
+        bigint user_id FK
         string business_name
-        string description
-        string address
-        string location
+        text description
+        jsonb address
+        decimal latitude
+        decimal longitude
+        text maps_embed_url
         string whatsapp_number
         string status
-        datetime created_at
+        text rejection_reason
+        string ktp_url
+        string nib_url
+        string portfolio_url
+        string logo_url
+        text demo_payout_destination
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
     }
 
     TENANT_CATEGORIES {
-        int id PK
-        int tenant_profile_id FK
-        int categories_id FK
+        bigint id PK
+        bigint tenant_profile_id FK
+        bigint category_id FK
+        timestamp created_at
+        timestamp updated_at
     }
 
     SERVICES {
-        int id PK
-        int tenant_profiles_id FK
-        int subcategories_id FK
+        bigint id PK
+        bigint tenant_id FK
+        bigint subcategory_id FK
         string name
-        string description
+        text description
         decimal price
-        string photo_url
-        datetime created_at
+        enum price_type
+        jsonb photos
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
     }
 
     TIME_SLOTS {
-        int id PK
-        int services_id FK
+        bigint id PK
+        bigint service_id FK
         date slot_date
         time start_time
         time end_time
         int quota
-        int booked_account
+        int booked_count
+        timestamp created_at
+        timestamp updated_at
     }
 
     BOOKINGS {
-        int id PK
-        int users_id FK
-        int services_id FK
-        int time_slots_id FK
+        bigint id PK
+        uuid uuid UK
+        bigint customer_id FK
+        bigint service_id FK
+        bigint slot_id FK
         string status
-        string payment_proof_url
         string payment_method
-        datetime created_at
+        string payment_proof_url
+        jsonb details
+        string demo_checkout_key
+        timestamp tenant_viewed_at
+        timestamp fulfilled_at
+        timestamp completed_at
+        timestamp issue_reported_at
+        text completion_issue
+        timestamp completion_reminded_at
+        timestamp issue_resolved_at
+        bigint issue_resolved_by FK
+        text issue_resolution
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
+
+    BOOKING_SLOTS {
+        bigint id PK
+        bigint booking_id FK
+        bigint time_slot_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PAYMENTS {
+        bigint id PK
+        bigint booking_id FK
+        bigint amount
+        bigint platform_fee
+        bigint net_amount
+        string currency
+        string status
+        string payment_method
+        string payment_channel
+        text payment_url
+        string payment_proof_url
+        timestamp paid_at
+        timestamp expires_at
+        string fund_status
+        string payout_destination
+        timestamp payout_due_at
+        timestamp payout_completed_at
+        timestamp created_at
+        timestamp updated_at
     }
 
     REVIEWS {
-        int id PK
-        int bookings_id FK
-        int users_id FK
-        int rating
-        string comment
-        datetime created_at
+        bigint id PK
+        bigint booking_id FK
+        bigint customer_id FK
+        tinyint rating
+        text comment
+        timestamp created_at
+        timestamp updated_at
     }
 
-    FAQS {
-        int id PK
-        string question
-        string answer
-        string keywords
-        string category
-        boolean is_active
+    CONVERSATIONS {
+        bigint id PK
+        bigint customer_id FK
+        bigint tenant_id FK
+        timestamp created_at
+        timestamp updated_at
     }
 
-    CHATBOT_CONVERSATIONS {
-        int id PK
-        int users_id FK
-        datetime started_at
-        datetime ended_at
-    }
-
-    CHATBOT_MESSAGES {
-        int id PK
-        int chatbot_conversations_id FK
-        int faqs_id FK
-        string sender_type
-        string message_text
-        boolean is_answered
-        datetime created_at
+    MESSAGES {
+        bigint id PK
+        bigint conversation_id FK
+        bigint sender_id FK
+        text body
+        timestamp read_at
+        timestamp created_at
+        timestamp updated_at
     }
 ```
 
 ## Catatan Struktur
 
-- **Domain sistem**: Direktori & booking layanan multi-tenant (marketplace jasa) dengan fitur kategori/subkategori, penjadwalan, pemesanan, ulasan, dan chatbot FAQ.
-- **TENANT_CATEGORIES** adalah tabel junction (many-to-many) antara `TENANT_PROFILES` dan `CATEGORIES`.
-- **CHATBOT_MESSAGES** menghubungkan percakapan dengan FAQ yang cocok — `faqs_id` kemungkinan besar nullable untuk pesan yang belum terjawab oleh FAQ (`is_answered = false`).
-- **TIME_SLOTS** menyimpan kuota (`quota`) dan jumlah yang sudah dibooking (`booked_account`) untuk mengontrol ketersediaan slot.
-- **BOOKINGS** menjadi penghubung utama antara `USERS`, `SERVICES`, dan `TIME_SLOTS`, sekaligus menjadi dasar untuk `REVIEWS`.
+- **Domain sistem**: Direktori & booking layanan multi-tenant (marketplace jasa) dengan fitur kategori/subkategori, penjadwalan slot, pemesanan multi-slot, pembayaran & escrow, ulasan, serta chat customer–tenant.
+- **TENANT_CATEGORIES**: Tabel junction (many-to-many) antara `TENANT_PROFILES` dan `CATEGORIES`.
+- **TIME_SLOTS & BOOKING_SLOTS**: `TIME_SLOTS` menyimpan kuota (`quota`) dan jumlah terpesan (`booked_count`). `BOOKING_SLOTS` menjadi tabel pivot (many-to-many) antara `BOOKINGS` dan `TIME_SLOTS` untuk mendukung multi-slot booking (misalnya hotel beberapa malam), sementara `bookings.slot_id` tetap dipertahankan untuk backward compatibility.
+- **PAYMENTS**: Relasi 1:1 dengan `BOOKINGS` (`booking_id` unique) untuk transaksi pembayaran & escrow (tanpa gateway Xendit — kolom `xendit_*` di migrasi awal tidak digunakan), mencakup bukti pembayaran, perhitungan `platform_fee`/`net_amount`, serta pelacakan status dana/payout (`fund_status`, `payout_destination`, `payout_due_at`, `payout_completed_at`).
+- **CONVERSATIONS & MESSAGES**: Fitur chat langsung antara customer dan tenant; `conversations` unik per pasangan `(customer_id, tenant_id)`, dan `messages` menyimpan isi teks serta status baca (`read_at`).
+- **REVIEWS**: Relasi 1:1 dengan `BOOKINGS` (`booking_id` unique) yang ditulis oleh customer setelah layanan selesai.
+- **Tabel infrastruktur Laravel**: `personal_access_tokens`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `password_reset_tokens`, dan `sessions` tidak dimasukkan agar diagram tetap fokus pada domain bisnis.

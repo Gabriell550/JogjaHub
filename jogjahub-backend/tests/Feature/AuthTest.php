@@ -72,7 +72,8 @@ class AuthTest extends TestCase
 
     public function test_tenant_register_menyimpan_dokumen_verifikasi()
     {
-        Storage::fake('local');
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
+        $disk = Storage::fake('local');
 
         $response = $this->post('/api/v1/auth/register/tenant', [
             'name'                  => 'Sari Salon',
@@ -89,8 +90,8 @@ class AuthTest extends TestCase
         $profile = \App\Models\TenantProfile::whereHas('user', fn ($query) => $query->where('email', 'sari-docs@test.com'))->firstOrFail();
         $this->assertNotNull($profile->ktp_url);
         $this->assertNotNull($profile->nib_url);
-        Storage::disk('local')->assertExists($profile->ktp_url);
-        Storage::disk('local')->assertExists($profile->nib_url);
+        $disk->assertExists($profile->ktp_url);
+        $disk->assertExists($profile->nib_url);
     }
 
     public function test_tenant_register_menolak_dokumen_di_atas_batas_ukuran()

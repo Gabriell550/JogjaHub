@@ -14,25 +14,14 @@ import { orderDate, rupiah } from "@/src/features/booking/bookingDisplay";
 import type { BookingResource } from "@/src/types/booking";
 import type { Service, TimeSlot } from "@/src/types/service";
 
-type Method = "bank_transfer" | "gopay" | "dana";
-const paymentMethods: Record<Method, string> = { bank_transfer: "Transfer bank", gopay: "GoPay", dana: "DANA" };
-
 interface Checkout {
   service_id: number;
-  demo_payment_method: Method;
-  demo_checkout_key: string;
-  demo_expected_amount: number;
-  demo_pickup: boolean;
   slot_id?: number;
   check_in_date?: string;
   check_out_date?: string;
 }
 
 const dayMs = 86_400_000;
-
-function checkoutKey() {
-  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
 
 function saveAttempt(key: string, attempt?: Checkout) {
   try {
@@ -54,8 +43,6 @@ export function ServiceBookingPanel({ service }: { service: Service }) {
   const [slot, setSlot] = useState("");
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
-  const [method, setMethod] = useState<Method>("bank_transfer");
-  const [pickup, setPickup] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState("");
   const [reviewQuote, setReviewQuote] = useState(false);
@@ -132,12 +119,8 @@ export function ServiceBookingPanel({ service }: { service: Service }) {
       return;
     }
 
-    const payload = uncertain ?? {
+    const payload: Checkout = uncertain ?? {
       service_id: service.id,
-      demo_payment_method: method,
-      demo_checkout_key: checkoutKey(),
-      demo_expected_amount: amount,
-      demo_pickup: !scheduled && pickup,
       ...(isHotel ? { check_in_date: checkIn, check_out_date: checkOut } : requiresSlot ? { slot_id: Number(slot) } : {}),
     };
 
@@ -195,15 +178,15 @@ export function ServiceBookingPanel({ service }: { service: Service }) {
   return (
     <section className="mt-7 space-y-3 border border-[#E2BFB0] bg-[#FFF8F2] p-4 sm:p-6">
       <h2 className="font-display text-xl font-bold tracking-tight text-[#121C2A]">Pesan layanan ini</h2>
-      <p className="text-sm text-[#5A4136]">Mode demo · Pembayaran dan pencairan disimulasikan</p>
+      <p className="text-sm text-[#5A4136]">Pembayaran melalui QRIS JogjaHub (escrow) dan dikonfirmasi admin setelah bukti pembayaran diverifikasi.</p>
       <RequestError message={bookingError} />
       <RequestError message={availabilityError} retry={reloadQuote} />
       {loading && <CapybaraLoader label="Memuat ketersediaan jadwal..." size="sm" />}
       {uncertain ? (
         <form onSubmit={submitBooking} className="space-y-3">
-          <p className="text-sm">Checkout ini masih menunggu kepastian. Coba lagi untuk memeriksa checkout yang sama.</p>
-          <p className="font-semibold">{paymentMethods[uncertain.demo_payment_method]} · {rupiah(uncertain.demo_expected_amount)}</p>
-          <button type="submit" className={`w-full ${styles.bookingButton}`} disabled={submitting}>{submitting ? "Memproses..." : "Coba lagi checkout yang sama"}</button>
+          <p className="text-sm">Checkout ini masih menunggu kepastian. Coba lagi untuk memeriksa pesanan yang sama.</p>
+          <p className="font-semibold">QRIS JogjaHub · {rupiah(amount)}</p>
+          <button type="submit" className={`w-full ${styles.bookingButton}`} disabled={submitting}>{submitting ? "Memproses..." : "Coba lagi"}</button>
         </form>
       ) : !restoring && !loading && !availabilityError && (
         <form onSubmit={submitBooking} className="space-y-4">
@@ -222,20 +205,13 @@ export function ServiceBookingPanel({ service }: { service: Service }) {
                   ))}
                 </select>
               </Field>
-            ) : (
-              <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={pickup} onChange={(event) => setPickup(event.target.checked)} /> Ambil sendiri</label>
-            )}
+            ) : null}
             {scheduled && !slots.length && <p className="text-sm">Belum ada jadwal yang tersedia.</p>}
-            <Field label="Metode pembayaran">
-              <select className={fieldClass} value={method} onChange={(event) => setMethod(event.target.value as Method)}>
-                {Object.entries(paymentMethods).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-            </Field>
           </fieldset>
           <p className="font-semibold text-[#121C2A]" aria-live="polite">Total {isHotel && !nights ? "-" : rupiah(amount)} {isHotel && nights > 0 && <span className="text-sm font-normal text-[#5A4136]">· {nights} malam</span>}</p>
           {reviewQuote && <p role="status" className="text-sm text-[#A04100]">Periksa harga dan jadwal terbaru sebelum mengonfirmasi checkout.</p>}
           <button type="submit" className={`w-full ${styles.bookingButton}`} disabled={submitting || (scheduled && !slots.length)}>
-            {submitting ? "Memproses..." : "Simulasikan Pembayaran"}
+            {submitting ? "Memproses..." : "Buat Pesanan & Bayar"}
           </button>
         </form>
       )}

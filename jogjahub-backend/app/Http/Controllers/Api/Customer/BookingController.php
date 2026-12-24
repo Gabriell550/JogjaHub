@@ -39,7 +39,7 @@ class BookingController extends Controller
             'success'     => true,
             'message'     => $isDemoEscrow
                 ? 'Booking berhasil dibuat. Pembayaran demo berhasil dan dana ditahan di escrow.'
-                : 'Booking berhasil dibuat. Silakan transfer dan upload bukti pembayaran dalam 10 menit.',
+                : 'Booking berhasil dibuat. Silakan scan QRIS JogjaHub dan upload bukti pembayaran dalam 10 menit.',
             'data'        => new BookingResource($result['booking']),
             'expires_at'  => $result['expires_at'],
             'payment_url' => $result['payment_url'] ?? null,

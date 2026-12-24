@@ -31,6 +31,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/tenants', [\App\Http\Controllers\Api\Customer\TenantController::class, 'index']);
     Route::get('/services', [\App\Http\Controllers\Api\Customer\ServiceController::class, 'index']);
     Route::get('/service-photos/{filename}', function (string $filename) {
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
         $disk = Storage::disk('public');
         $path = 'services/' . $filename;
         abort_unless($disk->exists($path), 404);
@@ -40,6 +41,21 @@ Route::prefix('v1')->group(function () {
             'X-Content-Type-Options' => 'nosniff',
         ]);
     })->where('filename', '[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)');
+    // Gambar QRIS JogjaHub bersama untuk Web & Mobile (taruh di storage/app/public/payment/qris-jogjahub.{png,jpg,jpeg,webp})
+    Route::get('/payment/qris', function () {
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
+        $disk = Storage::disk('public');
+        foreach (['png', 'jpg', 'jpeg', 'webp'] as $ext) {
+            $path = "payment/qris-jogjahub.{$ext}";
+            if ($disk->exists($path)) {
+                return $disk->response($path, null, [
+                    'Cache-Control' => 'public, max-age=3600',
+                    'X-Content-Type-Options' => 'nosniff',
+                ]);
+            }
+        }
+        abort(404, 'Gambar QRIS JogjaHub belum tersedia.');
+    });
     Route::get('/services/{service}', [\App\Http\Controllers\Api\Customer\ServiceController::class, 'show']);
     Route::get('/services/{service}/slots', [\App\Http\Controllers\Api\Customer\ServiceController::class, 'slots']);
     Route::get('services/{service}/reviews', [\App\Http\Controllers\Api\Customer\ServiceController::class, 'reviews']);
@@ -101,8 +117,6 @@ Route::prefix('v1')->group(function () {
             Route::get('bookings', [\App\Http\Controllers\Api\Tenant\BookingController::class, 'index']);
             Route::get('bookings/{booking}', [\App\Http\Controllers\Api\Tenant\BookingController::class, 'show']);
             Route::patch('bookings/{booking}/status', [\App\Http\Controllers\Api\Tenant\BookingController::class, 'updateStatus']);
-            // Konfirmasi pembayaran transfer manual — tenant verifikasi bukti lalu konfirmasi
-            Route::post('bookings/{booking}/confirm-payment', [\App\Http\Controllers\Api\Tenant\BookingController::class, 'confirmPayment']);
             Route::post('bookings/{booking}/mark-fulfilled', [\App\Http\Controllers\Api\BookingCompletionController::class, 'mark']);
         });
 
@@ -123,6 +137,8 @@ Route::prefix('v1')->group(function () {
         Route::get('tenants/{tenant}/documents/{type}', [\App\Http\Controllers\Api\Admin\TenantController::class, 'document'])
             ->whereIn('type', ['ktp', 'nib', 'portfolio']);
         Route::get('bookings', [\App\Http\Controllers\Api\Admin\BookingController::class, 'index']);
+        // Konfirmasi pembayaran QRIS/transfer manual oleh admin JogjaHub
+        Route::post('bookings/{booking}/confirm-payment', [\App\Http\Controllers\Api\Admin\BookingController::class, 'confirmPayment']);
         Route::get('demo-escrow-cases', [\App\Http\Controllers\Api\Admin\BookingController::class, 'escrowCases']);
         Route::post('bookings/{booking}/resolve-completion-issue', [\App\Http\Controllers\Api\BookingCompletionController::class, 'resolve']);
         Route::post('bookings/{booking}/retry-demo-payout', [\App\Http\Controllers\Api\BookingCompletionController::class, 'retryPayout']);

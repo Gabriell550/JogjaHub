@@ -147,7 +147,7 @@ class BookingService
                 ]);
             }
 
-            // Buat record payment — demo escrow langsung paid + held; transfer manual pending
+            // Buat record payment — demo escrow langsung paid + held; QRIS/escrow JogjaHub pending menunggu verifikasi admin
             Payment::create([
                 'booking_id'     => $booking->id,
                 'amount'         => $amount,
@@ -155,7 +155,7 @@ class BookingService
                 'status'         => $isDemoEscrow ? 'paid' : 'pending',
                 'paid_at'        => $isDemoEscrow ? now() : null,
                 'fund_status'    => $isDemoEscrow ? DemoFundStatus::HELD->value : null,
-                'payment_method' => $isDemoEscrow ? $demoMethod : null,
+                'payment_method' => $isDemoEscrow ? $demoMethod : 'QRIS',
                 'expires_at'     => $isDemoEscrow ? null : $expiresAt,
             ]);
 

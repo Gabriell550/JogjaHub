@@ -32,6 +32,7 @@ export interface BookingRecord {
   payment?: {
     status?: string;
     payment_url?: string;
+    payment_proof_url?: string | null;
     expires_at?: string;
     paid_at?: string;
     fund_status?: DemoFundStatus | null;

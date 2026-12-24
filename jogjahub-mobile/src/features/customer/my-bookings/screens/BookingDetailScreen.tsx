@@ -1,11 +1,14 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import * as ImagePicker from 'expo-image-picker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiErrorMessage } from '../../../../api/apiErrorMessage';
 import { bookingApi } from '../../../../api/bookingApi';
 import { chatApi } from '../../../../api/chatApi';
+import { paymentApi } from '../../../../api/paymentApi';
+import { API_BASE_URL } from '../../../../constants/config';
 import { colors, radius, typography } from '../../../../constants/theme';
 import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import type { CustomerStackParamList } from '../../../../navigation/types';
@@ -22,6 +25,7 @@ export default function BookingDetailScreen({ navigation, route }: Props) {
   const [form, setForm] = useState<'issue' | 'review'>();
   const [reason, setReason] = useState('');
   const [rating, setRating] = useState(0);
+  const [qrisError, setQrisError] = useState(false);
   const busy = useRef(false);
   const mutationVersion = useRef(0);
 
@@ -80,6 +84,25 @@ export default function BookingDetailScreen({ navigation, route }: Props) {
   const openIssue = !!booking.issue_reported_at && !booking.issue_resolved_at;
   const formatTime = (value: string) => new Date(value).toLocaleString('id-ID');
   const openForm = (type: typeof form) => { setReason(''); setRating(0); setForm(type); };
+  const amount = Number(booking.total_amount ?? booking.service?.price ?? 0);
+
+  const pickAndUploadProof = () => void run(async () => {
+    const picked = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
+    });
+    if (picked.canceled || !picked.assets[0]) return;
+    const asset = picked.assets[0];
+    const formData = new FormData();
+    formData.append('payment_proof', {
+      uri: asset.uri,
+      name: asset.fileName ?? `proof-${Date.now()}.jpg`,
+      type: asset.mimeType ?? 'image/jpeg',
+    } as unknown as Blob);
+    await paymentApi.uploadPaymentProof(id, formData);
+    Alert.alert('Berhasil', 'Bukti pembayaran berhasil diunggah. Menunggu verifikasi Admin JogjaHub.');
+    setAttempt(value => value + 1);
+  });
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom', 'left', 'right']}>
@@ -100,6 +123,32 @@ export default function BookingDetailScreen({ navigation, route }: Props) {
           <Text>{booking.completion_issue}</Text>
           {!!booking.issue_resolution && <Text>{booking.issue_resolution}</Text>}
         </View>}
+        {booking.status === 'pending' && booking.payment?.status === 'pending' && (
+          <View style={styles.paymentCard}>
+            <Text style={styles.heading}>Pembayaran QRIS JogjaHub</Text>
+            <Text style={styles.hint}>
+              Bayar tepat Rp {amount.toLocaleString('id-ID')} untuk pesanan {bookingLabel(booking)}. Dana ditahan di escrow dan dicairkan ke tenant setelah pesanan selesai.
+            </Text>
+            {qrisError ? (
+              <Text style={styles.hint}>Gambar QRIS belum tersedia di server backend.</Text>
+            ) : (
+              <Image
+                source={{ uri: `${API_BASE_URL}/payment/qris` }}
+                style={styles.qrisImage}
+                resizeMode="contain"
+                onError={() => setQrisError(true)}
+              />
+            )}
+            {!!booking.payment.payment_proof_url && (
+              <Text style={styles.hint}>Bukti pembayaran sudah diunggah. Menunggu verifikasi Admin JogjaHub.</Text>
+            )}
+            <Action
+              label={saving ? 'Mengunggah…' : booking.payment.payment_proof_url ? 'Ganti Bukti Pembayaran' : 'Upload Bukti Pembayaran'}
+              disabled={saving}
+              onPress={pickAndUploadProof}
+            />
+          </View>
+        )}
         {booking.status === 'confirmed' && <Text style={styles.hint}>
           {'Tenant sedang memproses pesananmu.'}
         </Text>}
@@ -169,6 +218,8 @@ const styles = StyleSheet.create({
   title: { ...typography.headlineLg, color: colors.navy },
   heading: { ...typography.titleMd, color: colors.navy },
   issue: { padding: 12, gap: 4, borderRadius: radius.md, backgroundColor: colors.errorContainer },
+  paymentCard: { padding: 14, gap: 10, borderRadius: radius.md, borderWidth: 1, borderColor: colors.outline, backgroundColor: colors.surfaceContainerLowest },
+  qrisImage: { width: '100%', height: 280, backgroundColor: '#FFFFFF', borderRadius: radius.md },
   form: { gap: 10, padding: 12, backgroundColor: colors.surfaceContainerLowest, borderRadius: radius.md },
   ratings: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   rating: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.outline, borderRadius: radius.md },
