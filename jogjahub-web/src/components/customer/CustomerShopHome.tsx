@@ -1,6 +1,11 @@
 "use client";
 
-import Image from "next/image";
+import { ServicePhotoImg } from "@/src/components/shared/ServicePhotoImg";
+import {
+  getServicePhotoCandidates,
+  getServicePrimaryPhotoCandidates,
+  sortServicePhotos,
+} from "@/src/lib/servicePhoto";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ROUTES } from "@/src/constants/routes";
@@ -18,7 +23,7 @@ interface MerchantGroup {
   tenantName: string;
   tenantUuid?: string;
   services: Service[];
-  coverPhoto: string | null;
+  coverPhoto: string[];
   minPrice: number;
   avgRating: number | null;
   subcategoryLabel: string;
@@ -40,17 +45,15 @@ const FALLBACK_HERO_IMAGES = [
   "/images/hero-wisuda.png",
 ] as const;
 
-function getPrimaryPhotoUrl(service: Service): string | null {
-  const photos = service.photos ?? [];
-  if (!photos.length) return null;
-  const primary = photos.find((item) => item.is_primary) ?? photos[0];
-  return primary?.full_url ?? null;
+function getPrimaryPhotoCandidates(service: Service): string[] {
+  return getServicePrimaryPhotoCandidates(service);
 }
 
-function getAllServicePhotoUrls(service: Service): string[] {
-  return (service.photos ?? [])
-    .map((photo) => photo.full_url)
-    .filter((url): url is string => Boolean(url));
+function getExtraServicePhotoCandidates(service: Service): string[][] {
+  return sortServicePhotos(service.photos)
+    .slice(1)
+    .map((photo) => getServicePhotoCandidates(photo))
+    .filter((candidates) => candidates.length > 0);
 }
 
 function formatRupiah(price: number | string) {
@@ -66,35 +69,30 @@ function SafeCoverImage({
   className = "object-cover",
   fallbackLabel,
 }: {
-  src: string | null;
+  src: string | string[] | null;
   alt: string;
   sizes: string;
   className?: string;
   fallbackLabel?: string;
 }) {
-  const [failed, setFailed] = useState(false);
-
-  if (!src || failed) {
-    return (
-      <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-[#2B374B] via-[#4A2E22] to-[#7B3200] p-4 text-center">
-        {fallbackLabel ? (
-          <span className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-[#FFF0E5]/90">
-            {fallbackLabel}
-          </span>
-        ) : null}
-      </div>
-    );
-  }
+  const candidates = Array.isArray(src) ? src : src ? [src] : [];
 
   return (
-    <Image
-      src={src}
+    <ServicePhotoImg
+      candidates={candidates}
       alt={alt}
       fill
       sizes={sizes}
-      unoptimized
-      onError={() => setFailed(true)}
       className={className}
+      fallback={
+        <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-[#2B374B] via-[#4A2E22] to-[#7B3200] p-4 text-center">
+          {fallbackLabel ? (
+            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-[#FFF0E5]/90">
+              {fallbackLabel}
+            </span>
+          ) : null}
+        </div>
+      }
     />
   );
 }
@@ -108,7 +106,7 @@ function groupServicesByTenant(services: Service[]): MerchantGroup[] {
     const key = tenantUuid || `name:${tenantName.toLowerCase()}`;
     const existing = map.get(key);
     const price = Number(service.price) || 0;
-    const photo = getPrimaryPhotoUrl(service);
+    const photo = getPrimaryPhotoCandidates(service);
     const rating =
       service.reviews_avg_rating !== undefined && service.reviews_avg_rating !== null
         ? Number(service.reviews_avg_rating)
@@ -129,7 +127,7 @@ function groupServicesByTenant(services: Service[]): MerchantGroup[] {
     }
 
     existing.services.push(service);
-    if (!existing.coverPhoto && photo) existing.coverPhoto = photo;
+    if (existing.coverPhoto.length === 0 && photo.length > 0) existing.coverPhoto = photo;
     if (price > 0 && (existing.minPrice === 0 || price < existing.minPrice)) {
       existing.minPrice = price;
     }
@@ -222,26 +220,26 @@ function HorizontalRail({
 
 function MerchantShowcaseCard({ group }: { group: MerchantGroup }) {
   const leadService = group.services[0];
-  const miniTiles: Array<{ id: string; href: string; photo: string | null; label: string }> = [];
+  const miniTiles: Array<{ id: string; href: string; photo: string[]; label: string }> = [];
 
   // Prefer distinct services from this tenant, then fill remaining slots with extra photos from the lead service.
   group.services.slice(0, 3).forEach((service) => {
     miniTiles.push({
       id: `svc-${service.id}`,
       href: `${ROUTES.services}/${service.id}`,
-      photo: getPrimaryPhotoUrl(service),
+      photo: getPrimaryPhotoCandidates(service),
       label: service.name,
     });
   });
 
   if (miniTiles.length < 3) {
-    const extraPhotos = getAllServicePhotoUrls(leadService).slice(1);
-    extraPhotos.forEach((photoUrl, index) => {
+    const extraPhotos = getExtraServicePhotoCandidates(leadService);
+    extraPhotos.forEach((photoUrls, index) => {
       if (miniTiles.length < 3) {
         miniTiles.push({
           id: `photo-${leadService.id}-${index}`,
           href: `${ROUTES.services}/${leadService.id}`,
-          photo: photoUrl,
+          photo: photoUrls,
           label: leadService.name,
         });
       }
@@ -309,7 +307,7 @@ function MerchantShowcaseCard({ group }: { group: MerchantGroup }) {
               title={tile.label}
               className="relative aspect-square overflow-hidden rounded-xl border border-white/60 bg-white/95 shadow-xs transition-transform duration-200 hover:-translate-y-0.5"
             >
-              {tile.photo ? (
+              {tile.photo.length > 0 ? (
                 <SafeCoverImage
                   src={tile.photo}
                   alt={tile.label}
@@ -384,7 +382,20 @@ export function CustomerShopHome() {
       apiGet<Resource<ServiceCategory[]>>("/categories", controller.signal).catch(() => ({
         data: [] as ServiceCategory[],
       })),
-      apiGet<PaginatedServices>("/services?page=1", controller.signal),
+      apiGet<PaginatedServices>("/services?page=1&per_page=50", controller.signal).then(async (firstPage) => {
+        const all = Array.isArray(firstPage.data) ? [...firstPage.data] : [];
+        const lastPage = firstPage.meta?.last_page ?? 1;
+        for (let nextPage = 2; nextPage <= lastPage; nextPage += 1) {
+          const pageRes = await apiGet<PaginatedServices>(
+            `/services?page=${nextPage}&per_page=50`,
+            controller.signal,
+          );
+          if (Array.isArray(pageRes.data)) {
+            all.push(...pageRes.data);
+          }
+        }
+        return { ...firstPage, data: all };
+      }),
     ])
       .then(([catRes, svcRes]) => {
         if (controller.signal.aborted) return;
@@ -461,13 +472,11 @@ export function CustomerShopHome() {
       .map((svc) => ({
         id: String(svc.id),
         href: `${ROUTES.services}/${svc.id}`,
-        image: getPrimaryPhotoUrl(svc),
+        image: getPrimaryPhotoCandidates(svc),
         title: svc.name,
         subtitle: svc.tenant?.business_name ?? "JogjaHub",
       }))
-      .filter((item): item is { id: string; href: string; image: string; title: string; subtitle: string } =>
-        Boolean(item.image),
-      )
+      .filter((item) => item.image.length > 0)
       .slice(0, 5);
 
     if (real.length >= 3) return real;
@@ -475,7 +484,7 @@ export function CustomerShopHome() {
     return FALLBACK_HERO_IMAGES.map((src, index) => ({
       id: `fallback-${index}`,
       href: "#eksplorasi",
-      image: src,
+      image: [src],
       title: index === 0 ? "Dokumentasi Wisuda" : index === 1 ? "Hadiah & Buket" : "Rias & Kebaya",
       subtitle: "JogjaHub",
     }));
@@ -725,8 +734,8 @@ export function CustomerShopHome() {
                   {categories.map((category, catIndex) => {
                     const catServices = servicesByCategory.get(category.id) ?? [];
                     const mosaicPhotos = catServices
-                      .map((item) => getPrimaryPhotoUrl(item))
-                      .filter((url): url is string => Boolean(url))
+                      .map((item) => getPrimaryPhotoCandidates(item))
+                      .filter((urls) => urls.length > 0)
                       .slice(0, 4);
                     const subNames = category.subcategories?.map((sub) => sub.name) ?? [];
 
@@ -747,7 +756,7 @@ export function CustomerShopHome() {
                         </div>
                         <div className="grid aspect-[1.22] grid-cols-2 grid-rows-2 gap-1 overflow-hidden rounded-2xl border border-[var(--customer-border)] bg-[var(--customer-primary-soft)] p-1 transition-transform duration-200 group-hover:-translate-y-0.5">
                           {[0, 1, 2, 3].map((slot) => {
-                            const photoUrl = mosaicPhotos[slot] ?? null;
+                            const photoUrls = mosaicPhotos[slot] ?? [];
                             const fallbackText = subNames[slot] ?? category.name;
                             const bgShades = ["#FFF0E5", "#F8DFCE", "#F2D4BF", "#EAD0BE"];
                             return (
@@ -759,9 +768,9 @@ export function CustomerShopHome() {
                                     bgShades[(slot + catIndex) % bgShades.length],
                                 }}
                               >
-                                {photoUrl ? (
+                                {photoUrls.length > 0 ? (
                                   <SafeCoverImage
-                                    src={photoUrl}
+                                    src={photoUrls}
                                     alt={category.name}
                                     sizes="140px"
                                     className="object-cover transition-transform duration-300 group-hover:scale-105"
@@ -908,7 +917,7 @@ export function CustomerShopHome() {
                 <>
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                     {sortedFilteredServices.map((service) => {
-                      const cover = getPrimaryPhotoUrl(service);
+                      const cover = getPrimaryPhotoCandidates(service);
                       return (
                         <article
                           key={service.id}

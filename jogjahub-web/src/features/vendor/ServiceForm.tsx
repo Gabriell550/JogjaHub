@@ -1,8 +1,10 @@
 "use client";
 
-import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import { useApiAction, useApiQuery } from "@/src/hooks/useApiRequest";
 import { apiPatch, apiPost, type Resource } from "@/src/lib/api";
+import { getServicePhotoCandidates } from "@/src/lib/servicePhoto";
+import { ServicePhotoImg } from "@/src/components/shared/ServicePhotoImg";
 import { ActionButton, Field, fieldClass, LoadingData, panelClass, RequestError } from "@/src/components/shared/OperationsUi";
 import type { Service, ServiceCategory } from "@/src/types/service";
 
@@ -12,14 +14,89 @@ interface Props {
   onCancel: () => void;
 }
 
+interface PickedPhoto {
+  id: string;
+  file: File;
+  previewUrl: string;
+}
+
+const MAX_PHOTOS = 10;
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
+
 export function ServiceForm({ serviceId, onSaved, onCancel }: Props) {
   const categories = useApiQuery<Resource<ServiceCategory[]>>("/categories");
   const detail = useApiQuery<Resource<Service>>(serviceId === null ? null : `/tenant/services/${serviceId}`);
   const { busy, error, run, setError } = useApiAction();
+  const [removedUrls, setRemovedUrls] = useState<string[]>([]);
+  const [pickedPhotos, setPickedPhotos] = useState<PickedPhoto[]>([]);
+  const pickedPhotosRef = useRef<PickedPhoto[]>([]);
+
+  useEffect(() => {
+    pickedPhotosRef.current = pickedPhotos;
+  }, [pickedPhotos]);
+
+  useEffect(() => {
+    return () => {
+      pickedPhotosRef.current.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+    };
+  }, []);
+
   const service = detail.data?.data;
   const photos = service?.photos ?? [];
   const hasSubcategories = categories.data?.data.some((category) => category.subcategories.length > 0);
   const loading = categories.loading || detail.loading;
+  const keptExistingCount = photos.filter((photo) => !removedUrls.includes(photo.url)).length;
+  const totalSelectedCount = keptExistingCount + pickedPhotos.length;
+
+  function toggleExistingRemoval(url: string) {
+    setRemovedUrls((prev) =>
+      prev.includes(url) ? prev.filter((item) => item !== url) : [...prev, url],
+    );
+  }
+
+  function handleSelectFiles(fileList: FileList | null) {
+    if (!fileList || fileList.length === 0) return;
+
+    const remaining = Math.max(0, MAX_PHOTOS - totalSelectedCount);
+    if (remaining === 0) {
+      setError(`Maksimal ${MAX_PHOTOS} foto total.`);
+      return;
+    }
+
+    const nextPicked: PickedPhoto[] = [];
+    for (const file of Array.from(fileList)) {
+      if (!ALLOWED_MIME_TYPES.has(file.type)) {
+        setError("Format foto harus JPG, PNG, atau WebP.");
+        continue;
+      }
+      if (file.size > MAX_PHOTO_BYTES) {
+        setError("Ukuran setiap foto maksimal 5 MB.");
+        continue;
+      }
+      if (nextPicked.length >= remaining) {
+        setError(`Maksimal ${MAX_PHOTOS} foto total.`);
+        break;
+      }
+      nextPicked.push({
+        id: `${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(36).slice(2, 8)}`,
+        file,
+        previewUrl: URL.createObjectURL(file),
+      });
+    }
+
+    if (nextPicked.length > 0) {
+      setPickedPhotos((prev) => [...prev, ...nextPicked]);
+    }
+  }
+
+  function removePickedPhoto(id: string) {
+    setPickedPhotos((prev) => {
+      const target = prev.find((item) => item.id === id);
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((item) => item.id !== id);
+    });
+  }
 
   return (
     <section className={`${panelClass} space-y-4`}>
@@ -36,13 +113,16 @@ export function ServiceForm({ serviceId, onSaved, onCancel }: Props) {
           event.preventDefault();
           const form = event.currentTarget;
           const input = new FormData(form);
-          const removals = input.getAll("remove_photos[]").map(String);
-          const files = input.getAll("photos[]").filter((file): file is File => file instanceof File && Boolean(file.name));
-          if (photos.length - removals.length + files.length > 10) {
-            setError("Maksimal 10 foto total.");
+          const removals = photos
+            .filter((photo) => removedUrls.includes(photo.url))
+            .map((photo) => photo.url);
+          const files = pickedPhotos.map((item) => item.file);
+
+          if (photos.length - removals.length + files.length > MAX_PHOTOS) {
+            setError(`Maksimal ${MAX_PHOTOS} foto total.`);
             return;
           }
-          if (files.some((file) => file.size > 5 * 1024 * 1024)) {
+          if (files.some((file) => file.size > MAX_PHOTO_BYTES)) {
             setError("Ukuran setiap foto maksimal 5 MB.");
             return;
           }
@@ -64,8 +144,10 @@ export function ServiceForm({ serviceId, onSaved, onCancel }: Props) {
             const endpoint = serviceId === null ? "/tenant/services" : `/tenant/services/${serviceId}`;
             if (files.length) {
               const multipart = new FormData();
-              Object.entries(payload).forEach(([key, value]) => multipart.set(key, typeof value === "boolean" ? (value ? "1" : "0") : String(value)));
-              photos.filter((photo) => removals.includes(photo.url)).forEach((photo) => multipart.append("remove_photos[]", photo.url));
+              Object.entries(payload).forEach(([key, value]) =>
+                multipart.set(key, typeof value === "boolean" ? (value ? "1" : "0") : String(value)),
+              );
+              removals.forEach((url) => multipart.append("remove_photos[]", url));
               files.forEach((file) => multipart.append("photos[]", file));
               if (serviceId !== null) multipart.set("_method", "PUT");
               await apiPost(endpoint, multipart);
@@ -99,18 +181,77 @@ export function ServiceForm({ serviceId, onSaved, onCancel }: Props) {
               <fieldset className="space-y-2">
                 <legend className="text-sm font-semibold">Foto tersimpan</legend>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  {photos.map((photo, index) => (
-                    <label key={photo.url} className="min-w-0 border border-[#E2BFB0] bg-[#FFF8F2] p-2 text-sm">
-                      <Image src={photo.full_url} alt={`Foto layanan ${index + 1}`} width={180} height={120} unoptimized className="aspect-[3/2] w-full object-cover" />
-                      <span className="flex min-h-11 items-center gap-2"><input type="checkbox" name="remove_photos[]" value={photo.url} /> Hapus foto {index + 1}</span>
-                    </label>
-                  ))}
+                  {photos.map((photo, index) => {
+                    const markedForRemoval = removedUrls.includes(photo.url);
+                    return (
+                      <label
+                        key={photo.url}
+                        className={`min-w-0 border bg-[#FFF8F2] p-2 text-sm ${
+                          markedForRemoval ? "border-[#BA1A1A] opacity-60" : "border-[#E2BFB0]"
+                        }`}
+                      >
+                        <ServicePhotoImg
+                          candidates={getServicePhotoCandidates(photo)}
+                          alt={`Foto layanan ${index + 1}`}
+                          width={180}
+                          height={120}
+                          className="aspect-[3/2] w-full object-cover"
+                          fallback={
+                            <div className="flex aspect-[3/2] w-full items-center justify-center bg-[#FFF0E5] text-xs font-semibold text-[#A04100]">
+                              Foto {index + 1}
+                            </div>
+                          }
+                        />
+                        <span className="flex min-h-11 items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={markedForRemoval}
+                            onChange={() => toggleExistingRemoval(photo.url)}
+                          />{" "}
+                          Hapus foto {index + 1}
+                        </span>
+                      </label>
+                    );
+                  })}
                 </div>
               </fieldset>
             )}
-            <Field label="Tambah foto (maks. 10 foto total, 5 MB per foto)">
-              <input className={fieldClass} name="photos[]" type="file" accept="image/jpeg,image/png,image/webp" multiple />
+            <Field label={`Tambah foto (${totalSelectedCount}/${MAX_PHOTOS} foto, maks. 5 MB per foto)`}>
+              <input
+                className={fieldClass}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                onChange={(event) => {
+                  handleSelectFiles(event.currentTarget.files);
+                  event.currentTarget.value = "";
+                }}
+              />
             </Field>
+            {pickedPhotos.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-sm font-semibold">Foto baru siap diunggah</p>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {pickedPhotos.map((item, index) => (
+                    <div key={item.id} className="min-w-0 border border-[#E2BFB0] bg-[#FFF8F2] p-2 text-sm">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.previewUrl}
+                        alt={`Pratinjau foto baru ${index + 1}`}
+                        className="aspect-[3/2] w-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removePickedPhoto(item.id)}
+                        className="mt-2 min-h-10 w-full border border-[#E2BFB0] bg-white px-2 text-xs font-semibold text-[#BA1A1A] hover:bg-[#FFF0E5]"
+                      >
+                        Hapus pilihan
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </fieldset>
           <RequestError message={error} />
           <ActionButton type="submit" disabled={busy}>{busy ? "Menyimpan..." : "Simpan layanan"}</ActionButton>

@@ -1,6 +1,7 @@
 "use client";
 
-import Image from "next/image";
+import { ServicePhotoImg } from "@/src/components/shared/ServicePhotoImg";
+import { getServicePrimaryPhotoCandidates } from "@/src/lib/servicePhoto";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ROUTES } from "@/src/constants/routes";
@@ -735,10 +736,12 @@ export default function VendorDashboard() {
         ) : (
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {services.slice(0, 4).map((service) => {
-              const photo =
-                service.photos?.find((item) => item.is_primary)?.full_url ??
-                service.photos?.[0]?.full_url ??
-                null;
+              const photoCandidates = getServicePrimaryPhotoCandidates(service);
+              const fallbackBox = (
+                <div className="flex h-full w-full items-center justify-center p-3 text-center font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#A04100]">
+                  {service.subcategory?.name ?? "Layanan"}
+                </div>
+              );
               return (
                 <Link
                   key={service.id}
@@ -746,19 +749,17 @@ export default function VendorDashboard() {
                   className="group overflow-hidden rounded-xl border border-[#E2BFB0]/80 bg-[#FFF8F2] transition-colors hover:border-[#A04100]"
                 >
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#FFF0E5]">
-                    {photo ? (
-                      <Image
-                        src={photo}
+                    {photoCandidates.length > 0 ? (
+                      <ServicePhotoImg
+                        candidates={photoCandidates}
                         alt={service.name}
                         fill
                         sizes="(max-width: 640px) 100vw, 25vw"
-                        unoptimized
                         className="object-cover transition-transform duration-300 group-hover:scale-105"
+                        fallback={fallbackBox}
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center p-3 text-center font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#A04100]">
-                        {service.subcategory?.name ?? "Layanan"}
-                      </div>
+                      fallbackBox
                     )}
                   </div>
                   <div className="p-3">

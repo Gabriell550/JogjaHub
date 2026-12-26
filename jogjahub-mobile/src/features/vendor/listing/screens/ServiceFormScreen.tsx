@@ -2,7 +2,6 @@ import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -38,14 +37,15 @@ import { isAxiosError } from 'axios';
 import { colors, typography, spacing, radius } from '../../../../constants/theme';
 import { vendorApi } from '../../../../api/vendorApi';
 import { categoryApi } from '../../../../api/categoryApi';
-import { getPhotoUrl, type ServicePhotoLike } from '../../../../utils/serviceImage';
+import { getPhotoUrl, getServicePhotoApiUrl, type ServicePhotoLike } from '../../../../utils/serviceImage';
+import { ServicePhoto } from '../components/ServicePhoto';
 import Toast from 'react-native-toast-message';
 import type { ServiceParam, VendorServicesStackParamList } from '../../../../navigation/types';
 
 type ServiceFormRoute = RouteProp<VendorServicesStackParamList, 'ServiceForm'>;
 type Subcategory = { id: number; name: string };
 type Category = { id: number; name: string; subcategories: Subcategory[] };
-type PickedPhoto = { uri: string; name: string; type: string };
+type PickedPhoto = { uri: string; name: string; type: string; file?: File };
 type ExistingPhoto = ServicePhotoLike;
 type FieldName = 'name' | 'category' | 'price' | 'description' | 'photos';
 type FormErrors = Partial<Record<FieldName, string>>;
@@ -262,7 +262,7 @@ export default function ServiceFormScreen() {
       let unsupportedCount = 0;
       let oversizedCount = 0;
       for (const [index, asset] of result.assets.entries()) {
-        const mimeType = asset.mimeType ?? 'image/jpeg';
+        const mimeType = asset.mimeType ?? asset.file?.type ?? 'image/jpeg';
         if (!ALLOWED_PHOTO_TYPES.includes(mimeType)) {
           unsupportedCount += 1;
           continue;
@@ -274,8 +274,9 @@ export default function ServiceFormScreen() {
         const extension = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
         accepted.push({
           uri: asset.uri,
-          name: asset.fileName ?? `service_photo_${Date.now()}_${index}.${extension}`,
+          name: asset.fileName ?? asset.file?.name ?? `service_photo_${Date.now()}_${index}.${extension}`,
           type: mimeType,
+          file: asset.file,
         });
       }
 
@@ -325,7 +326,17 @@ export default function ServiceFormScreen() {
     return errors;
   };
 
-  const appendPhoto = (formData: FormData, photo: PickedPhoto) => {
+  const appendPhoto = async (formData: FormData, photo: PickedPhoto) => {
+    if (Platform.OS === 'web') {
+      if (photo.file) {
+        formData.append('photos[]', photo.file, photo.name);
+        return;
+      }
+      const response = await fetch(photo.uri);
+      const blob = await response.blob();
+      formData.append('photos[]', blob, photo.name);
+      return;
+    }
     // React Native FormData accepts a { uri, name, type } file descriptor.
     // @ts-expect-error React Native extends the browser FormData file contract.
     formData.append('photos[]', { uri: photo.uri, name: photo.name, type: photo.type });
@@ -360,7 +371,9 @@ export default function ServiceFormScreen() {
         formData.append('price_type', payload.price_type);
         formData.append('is_active', payload.is_active ? '1' : '0');
         formData.append('description', payload.description);
-        newPhotos.forEach((photo) => appendPhoto(formData, photo));
+        for (const photo of newPhotos) {
+          await appendPhoto(formData, photo);
+        }
         if (isEdit) {
           removedPhotoUrls.forEach((path) => formData.append('remove_photos[]', path));
           if (!existingService) throw new Error('Data layanan untuk diperbarui tidak tersedia.');
@@ -428,8 +441,24 @@ export default function ServiceFormScreen() {
   };
 
   const visiblePhotos = [
-    ...existingPhotos.map((photo) => ({ key: `existing-${photo.url}`, uri: getPhotoUrl(photo), existing: photo, picked: null as PickedPhoto | null })),
-    ...newPhotos.map((photo) => ({ key: `new-${photo.uri}`, uri: photo.uri, existing: null as ExistingPhoto | null, picked: photo })),
+    ...existingPhotos.map((photo) => {
+      const storageUri = getPhotoUrl(photo);
+      const apiUri = getServicePhotoApiUrl(storageUri);
+      return {
+        key: `existing-${photo.url}`,
+        uri: apiUri ?? storageUri,
+        fallbackUri: apiUri ? storageUri : null,
+        existing: photo,
+        picked: null as PickedPhoto | null,
+      };
+    }),
+    ...newPhotos.map((photo) => ({
+      key: `new-${photo.uri}`,
+      uri: photo.uri,
+      fallbackUri: null as string | null,
+      existing: null as ExistingPhoto | null,
+      picked: photo,
+    })),
   ];
   const coverPhoto = visiblePhotos[0];
 
@@ -470,7 +499,14 @@ export default function ServiceFormScreen() {
             <Text style={styles.coverLabel}>FOTO UTAMA / SAMPUL</Text>
             {coverPhoto ? (
               <View style={styles.coverImageWrap}>
-                <Image source={{ uri: coverPhoto.uri }} style={styles.coverImage} />
+                <ServicePhoto
+                  uri={coverPhoto.uri}
+                  fallbackUri={coverPhoto.fallbackUri}
+                  style={styles.coverImage}
+                  placeholderStyle={[styles.coverImage, styles.coverEmpty]}
+                  iconSize={28}
+                  iconColor={colors.primary}
+                />
                 <View style={styles.coverBadge}><Text style={styles.coverBadgeText}>★ Foto Utama</Text></View>
                 <Pressable
                   onPress={() => coverPhoto.existing ? removeExistingPhoto(coverPhoto.existing) : coverPhoto.picked && removeNewPhoto(coverPhoto.picked.uri)}
@@ -501,7 +537,14 @@ export default function ServiceFormScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.galleryList}>
               {visiblePhotos.slice(1).map((photo, index) => (
                 <View key={photo.key} style={styles.photoThumbWrap}>
-                  <Image source={{ uri: photo.uri }} style={styles.photoThumb} />
+                  <ServicePhoto
+                    uri={photo.uri}
+                    fallbackUri={photo.fallbackUri}
+                    style={styles.photoThumb}
+                    placeholderStyle={[styles.photoThumb, { backgroundColor: colors.surfaceContainer, alignItems: 'center', justifyContent: 'center' }]}
+                    iconSize={20}
+                    iconColor={colors.secondary}
+                  />
                   <Text style={styles.photoIndex}>Foto {index + 2}</Text>
                   <Pressable
                     onPress={() => photo.existing ? removeExistingPhoto(photo.existing) : photo.picked && removeNewPhoto(photo.picked.uri)}

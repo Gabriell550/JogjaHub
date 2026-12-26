@@ -1,7 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
+import { ServicePhotoImg } from "@/src/components/shared/ServicePhotoImg";
+import { getServicePrimaryPhotoCandidates } from "@/src/lib/servicePhoto";
 import { useApiAction, useApiQuery } from "@/src/hooks/useApiRequest";
 import { apiDelete, apiPatch, type Page } from "@/src/lib/api";
 import { ActionButton, LoadingData, PageHeading, Pagination, panelClass, RequestError } from "@/src/components/shared/OperationsUi";
@@ -53,12 +54,20 @@ export default function VendorServices() {
               {!result.data.length ? <p className={panelClass}>Belum ada layanan.</p> : (
                 <ul className="grid gap-3 xl:grid-cols-2">
                   {result.data.map((service) => {
-                    const photo = service.photos?.[0];
+                    const photoCandidates = getServicePrimaryPhotoCandidates(service);
                     const active = service.is_active !== false;
                     return (
                       <li key={service.id} className={`${panelClass} space-y-4`}>
                         <div className="flex items-start gap-3">
-                          {photo && <Image src={photo.full_url} alt="" width={72} height={72} unoptimized className="size-16 shrink-0 border border-[#E2BFB0] object-cover" />}
+                          {photoCandidates.length > 0 && (
+                            <ServicePhotoImg
+                              candidates={photoCandidates}
+                              alt=""
+                              width={72}
+                              height={72}
+                              className="size-16 shrink-0 border border-[#E2BFB0] object-cover"
+                            />
+                          )}
                           <div className="min-w-0 break-words">
                             <h2 className="font-display text-lg font-bold text-[#121C2A]">{service.name}</h2>
                             <p className="text-sm text-[#5A4136]">{service.subcategory?.name}</p>

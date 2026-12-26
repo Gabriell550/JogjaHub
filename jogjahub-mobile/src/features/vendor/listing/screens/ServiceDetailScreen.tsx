@@ -5,13 +5,13 @@ import {
   StyleSheet,
   ScrollView,
   FlatList,
-  Image,
   useWindowDimensions,
 } from 'react-native';
 import { RouteProp, useRoute } from '@react-navigation/native';
 import { ImageOff, ShoppingBag, Star, MessageSquare } from 'lucide-react-native';
 import { colors, typography, spacing, radius } from '../../../../constants/theme';
-import { getPhotoUrl } from '../../../../utils/serviceImage';
+import { getPhotoUrl, getServicePhotoApiUrl } from '../../../../utils/serviceImage';
+import { ServicePhoto } from '../components/ServicePhoto';
 import { vendorApi } from '../../../../api/vendorApi';
 import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import type { VendorServicesStackParamList, ServiceParam } from '../../../../navigation/types';
@@ -75,13 +75,20 @@ export default function ServiceDetailScreen() {
             showsHorizontalScrollIndicator={false}
             onScroll={onGalleryScroll}
             scrollEventThrottle={16}
-            renderItem={({ item }) => (
-              <Image
-                source={{ uri: getPhotoUrl(item) }}
-                style={{ width, height: width }}
-                resizeMode="cover"
-              />
-            )}
+            renderItem={({ item }) => {
+              const storageUri = getPhotoUrl(item);
+              const apiUri = getServicePhotoApiUrl(storageUri);
+              return (
+                <ServicePhoto
+                  uri={apiUri ?? storageUri}
+                  fallbackUri={apiUri ? storageUri : null}
+                  style={{ width, height: width }}
+                  placeholderStyle={[styles.photoPlaceholder, { width, height: width }]}
+                  iconSize={40}
+                  iconColor={colors.secondary}
+                />
+              );
+            }}
           />
         ) : (
           <View style={[styles.photoPlaceholder, { width, height: width }]}>

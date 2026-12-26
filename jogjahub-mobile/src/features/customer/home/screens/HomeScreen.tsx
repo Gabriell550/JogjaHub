@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Alert, ImageBackground, Linking, Modal, Pressable, RefreshControl,
+  Alert, Image, Linking, Modal, Pressable, RefreshControl,
   ScrollView, StatusBar, StyleSheet, Text, TextInput, View, useWindowDimensions,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -237,7 +237,8 @@ export default function HomeScreen({ navigation }: Props) {
         </View>
 
         <Pressable style={styles.map} accessibilityRole="button" onPress={openMap}>
-          <ImageBackground source={mapImage} style={styles.mapImage}>
+          <View style={styles.mapImage}>
+            <Image source={mapImage} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} />
             <View style={styles.mapLabel}>
               <View style={styles.grow}>
                 <Text style={styles.sectionTitle}>Peta Vendor Terdekat</Text>
@@ -245,7 +246,7 @@ export default function HomeScreen({ navigation }: Props) {
               </View>
               <View style={styles.mapAction}><Text style={styles.whiteLabel}>Buka Peta</Text></View>
             </View>
-          </ImageBackground>
+          </View>
         </Pressable>
 
         <View style={styles.services}>
@@ -311,7 +312,7 @@ export default function HomeScreen({ navigation }: Props) {
             <IconButton icon="close" label="Tutup peta" onPress={() => setMapVisible(false)} />
           </View>
           <ScrollView contentContainerStyle={styles.locations}>
-            <ImageBackground source={mapImage} style={styles.mapImage} imageStyle={styles.mapPreview} />
+            <Image source={mapImage} style={[styles.mapImage, styles.mapPreview]} resizeMode="cover" accessible={false} />
             {loadingLocations && <CapybaraLoader label="Memuat lokasi vendor..." />}
             {locationsError && <Text accessibilityRole="button" style={styles.accent} onPress={openMap}>Lokasi vendor gagal dimuat. Coba lagi.</Text>}
             {locations?.length === 0 && <Text style={styles.subtle}>Belum ada lokasi vendor.</Text>}

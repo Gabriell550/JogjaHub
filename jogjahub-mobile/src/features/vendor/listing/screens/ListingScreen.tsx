@@ -17,7 +17,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Pencil, Trash2, Search, ShoppingBag, PackagePlus, Store, Plus } from 'lucide-react-native';
 import { colors, typography, spacing, radius } from '../../../../constants/theme';
 import { vendorApi } from '../../../../api/vendorApi';
-import { getPrimaryPhotoUrl } from '../../../../utils/serviceImage';
+import { getPrimaryPhotoUrl, getServicePhotoApiUrl } from '../../../../utils/serviceImage';
 import { ServicePhoto } from '../components/ServicePhoto';
 import { CapybaraLoader } from '../../../../components/CapybaraLoader/CapybaraLoader';
 import Toast from 'react-native-toast-message';
@@ -208,6 +208,7 @@ export default function ListingScreen() {
         ItemSeparatorComponent={() => <View style={{ height: spacing.stackLg }} />}
         renderItem={({ item }) => {
           const photoUrl = getPrimaryPhotoUrl(item);
+          const photoApiUrl = getServicePhotoApiUrl(photoUrl);
           const categoryLabel = item.subcategory?.category?.name ?? item.subcategory?.name ?? 'Layanan';
 
           return (
@@ -215,7 +216,8 @@ export default function ListingScreen() {
               <View style={styles.cardInner}>
                 <View style={styles.photoWrap}>
                   <ServicePhoto
-                    uri={photoUrl}
+                    uri={photoApiUrl ?? photoUrl}
+                    fallbackUri={photoApiUrl ? photoUrl : null}
                     style={styles.photo}
                     placeholderStyle={[styles.photo, styles.photoPlaceholder]}
                     iconSize={28}

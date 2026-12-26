@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, StatusBar, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radius, typography } from '../../../../constants/theme';
 import { customerColors } from '../../../../constants/theme/customer';
@@ -83,7 +83,7 @@ export default function VendorDetailScreen() {
         <>
           <ScrollView contentContainerStyle={styles.content}>
             <Text style={styles.title}>{profile?.business_name || businessName}</Text>
-            {heroUrl && <Image source={{ uri: heroUrl }} style={styles.image} />}
+            {heroUrl && <CustomerPhoto urls={customerPhotoUrls([], heroUrl)} style={styles.image} />}
             {!!profile.description && <Text>{profile.description}</Text>}
 
             <Text style={styles.sectionTitle}>Layanan Tersedia</Text>

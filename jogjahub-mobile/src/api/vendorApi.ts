@@ -2,8 +2,13 @@
 // TAPI semua path di dalamnya WAJIB pakai "tenant" — itu istilah asli di backend Laravel.
 // Endpoint publik (dilihat customer): GET /tenants/map
 // Endpoint role tenant (perlu login + approved): PUT /tenant/profile, GET/POST/PUT/DELETE /tenant/services
+import { Platform } from 'react-native';
 import { apiClient } from './client';
 import type { TenantProfileUpdatePayload } from '../types/vendor';
+
+const multipartConfig = Platform.OS === 'web'
+  ? undefined
+  : { headers: { 'Content-Type': 'multipart/form-data' } };
 
 export const vendorApi = {
   // ─── CUSTOMER (public) ────────────────────────────────────────────────────
@@ -33,13 +38,11 @@ listTenantsOnMap: () => apiClient.get('/tenants/map'),
   // status rejected → pending (memakai POST, bukan PUT, karena Laravel sulit
   // membaca multipart pada PUT).
   resubmitProfile: (payload: FormData) =>
-    apiClient.post('/tenant/profile/resubmit', payload, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    }),
+    apiClient.post('/tenant/profile/resubmit', payload, multipartConfig),
 
   createService: (payload: FormData | Record<string, unknown>) => {
     if (payload instanceof FormData) {
-      return apiClient.post('/tenant/services', payload, { headers: { 'Content-Type': 'multipart/form-data' } });
+      return apiClient.post('/tenant/services', payload, multipartConfig);
     }
     return apiClient.post('/tenant/services', payload);
   },
@@ -49,9 +52,7 @@ listTenantsOnMap: () => apiClient.get('/tenants/map'),
   updateService: (serviceId: string | number, payload: FormData | Record<string, unknown>) => {
     if (payload instanceof FormData) {
       payload.append('_method', 'PUT');
-      return apiClient.post(`/tenant/services/${serviceId}`, payload, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      return apiClient.post(`/tenant/services/${serviceId}`, payload, multipartConfig);
     }
     return apiClient.put(`/tenant/services/${serviceId}`, payload);
   },

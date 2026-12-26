@@ -2,7 +2,8 @@
 
 import { useEffect, useImperativeHandle, useMemo, useState, type Ref } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { ServicePhotoImg } from "@/src/components/shared/ServicePhotoImg";
+import { getServicePrimaryPhotoCandidates } from "@/src/lib/servicePhoto";
 import { ROUTES } from "@/src/constants/routes";
 import { formatAddress } from "@/src/lib/formatAddress";
 import { apiGet } from "@/src/lib/api";
@@ -31,10 +32,6 @@ export interface ServiceDiscoveryHandle {
 
 type SortOption = "default" | "price_asc" | "price_desc" | "rating_desc";
 
-function getServiceImage(service: Service) {
-  return service.photos?.find((photo) => photo.is_primary)?.full_url ?? service.photos?.[0]?.full_url;
-}
-
 function sortServices(services: Service[], sortBy: SortOption): Service[] {
   if (sortBy === "default") return services;
   const copy = [...services];
@@ -48,21 +45,15 @@ function sortServices(services: Service[], sortBy: SortOption): Service[] {
 }
 
 function CatalogPhoto({ service }: { service: Service }) {
-  const [failed, setFailed] = useState<string[]>([]);
-  const urls = [getServiceImage(service), ...(service.photos ?? []).map((photo) => photo.full_url)];
-  const src = urls.find((url) => url && !failed.includes(url));
-
-  return src ? (
-    <Image
-      key={src}
-      src={src}
+  const candidates = getServicePrimaryPhotoCandidates(service);
+  return (
+    <ServicePhotoImg
+      candidates={candidates}
       alt=""
       fill
-      unoptimized
-      onError={() => setFailed((previous) => [...previous, src])}
+      className="object-cover"
+      fallback={<span className="micro" aria-hidden="true">{service.subcategory?.name ?? "Layanan JogjaHub"}</span>}
     />
-  ) : (
-    <span className="micro" aria-hidden="true">{service.subcategory?.name ?? "Layanan JogjaHub"}</span>
   );
 }
 
@@ -593,7 +584,7 @@ export function ServiceDiscovery({
               <>
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                   {displayedServices.map((service) => {
-                    const image = getServiceImage(service);
+                    const imageCandidates = getServicePrimaryPhotoCandidates(service);
                     return (
                       <Link
                         key={service.id}
@@ -602,14 +593,18 @@ export function ServiceDiscovery({
                         className="group flex h-full min-w-0 flex-col overflow-hidden border border-[var(--customer-border,#E2BFB0)] bg-[var(--customer-surface,#FFFCF8)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--customer-primary,#A04100)] hover:bg-[var(--customer-primary-soft,#FFF0E5)]/35 motion-reduce:transform-none"
                       >
                         <div className="relative h-44 w-full overflow-hidden border-b border-[var(--customer-border,#E2BFB0)] bg-[var(--customer-primary-soft,#FFF0E5)]">
-                          {image ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={image} alt={service.name} loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03] motion-reduce:transform-none" />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center p-4 text-center font-mono text-xs font-bold uppercase tracking-wider text-[var(--customer-primary,#A04100)]">
-                              {service.subcategory?.name ?? "Layanan JogjaHub"}
-                            </div>
-                          )}
+                          <ServicePhotoImg
+                            candidates={imageCandidates}
+                            alt={service.name}
+                            fill
+                            sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                            className="object-cover transition duration-300 group-hover:scale-[1.03] motion-reduce:transform-none"
+                            fallback={
+                              <div className="flex h-full w-full items-center justify-center p-4 text-center font-mono text-xs font-bold uppercase tracking-wider text-[var(--customer-primary,#A04100)]">
+                                {service.subcategory?.name ?? "Layanan JogjaHub"}
+                              </div>
+                            }
+                          />
                           {service.subcategory ? (
                             <span className="absolute left-3 top-3 border border-[var(--customer-border,#E2BFB0)] bg-[var(--customer-surface,#FFFCF8)]/95 px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--customer-primary,#A04100)]">
                               {service.subcategory.name}

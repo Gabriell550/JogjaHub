@@ -61,8 +61,8 @@ export function customerPhotoUrls(photos: CustomerPhotoData[] = [], logo?: strin
     .sort((a, b) => Number(!!b.is_primary) - Number(!!a.is_primary) || (a.sort_order ?? 0) - (b.sort_order ?? 0))
     .flatMap(photo => {
       const url = customerPhotoUrl(photo.full_url) || customerPhotoUrl(photo.url);
-      const fallback = getServicePhotoApiUrl(customerPhotoUrl(photo.url) || url);
-      return fallback ? [url, fallback] : [url];
+      const apiUrl = getServicePhotoApiUrl(customerPhotoUrl(photo.url) || url);
+      return apiUrl ? [apiUrl, url] : [url];
     });
   return [...new Set([...urls, customerPhotoUrl(logo)].filter(Boolean))];
 }

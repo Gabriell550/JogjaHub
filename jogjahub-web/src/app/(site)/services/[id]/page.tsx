@@ -1,10 +1,11 @@
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ApiError, apiGet } from "@/src/lib/api";
 import { formatAddress } from "@/src/lib/formatAddress";
+import { getServicePrimaryPhotoCandidates } from "@/src/lib/servicePhoto";
 import type { Service } from "@/src/types/service";
 import { ServiceBackLink } from "@/src/components/customer/ServiceBackLink";
 import { ServiceBookingPanel } from "@/src/components/customer/ServiceBookingPanel";
+import { ServicePhotoImg } from "@/src/components/shared/ServicePhotoImg";
 import { ParallaxMedia } from "@/src/components/motion/Parallax";
 
 interface ServiceResponse {
@@ -49,7 +50,12 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
     );
   }
 
-  const photo = service.photos?.find((item) => item.is_primary) ?? service.photos?.[0];
+  const photoCandidates = getServicePrimaryPhotoCandidates(service);
+  const fallbackBox = (
+    <div className="flex h-full min-h-72 items-center justify-center bg-[#FFF0E5] p-8 text-center font-mono text-xs font-bold uppercase tracking-[0.105em] text-[#A04100]">
+      {service.subcategory?.name ?? "Layanan JogjaHub"}
+    </div>
+  );
 
   return (
     <article className="mx-auto max-w-6xl py-4 sm:py-8">
@@ -57,22 +63,20 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
       <div className="mt-5 grid overflow-hidden border border-[#E2BFB0] bg-[#FFFCF8] lg:grid-cols-2">
         <div className="border-b border-[#E2BFB0] bg-[#FFF0E5] p-3 sm:p-5 lg:border-b-0 lg:border-r">
           <div className="relative min-h-72 w-full border border-[#E2BFB0] bg-[#FFF8F2] sm:min-h-96 lg:h-full">
-            {photo ? (
+            {photoCandidates.length > 0 ? (
               <ParallaxMedia range={32}>
-                <Image
-                  src={photo.full_url}
+                <ServicePhotoImg
+                  candidates={photoCandidates}
                   alt={service.name}
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"
                   className="object-cover"
                   priority
-                  unoptimized
+                  fallback={fallbackBox}
                 />
               </ParallaxMedia>
             ) : (
-              <div className="flex h-full min-h-72 items-center justify-center bg-[#FFF0E5] p-8 text-center font-mono text-xs font-bold uppercase tracking-[0.105em] text-[#A04100]">
-                {service.subcategory?.name ?? "Layanan JogjaHub"}
-              </div>
+              fallbackBox
             )}
           </div>
         </div>
